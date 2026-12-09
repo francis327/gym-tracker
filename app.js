@@ -1,4 +1,4 @@
-const APP_VERSION = 'v6';
+const APP_VERSION = 'v7';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -250,8 +250,9 @@ function pickExercise(cb) {
 // ---------- Timer de descanso ----------
 let timerEnd = 0, timerInt = null;
 const fmtRest = s => s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s / 60} min`;
-function startTimer(secs) {
-  timerEnd = Date.now() + secs * 1000;
+function startTimer(secs, end) {
+  timerEnd = end || Date.now() + secs * 1000;
+  state.timerEnd = timerEnd; save();
   $('#timer').classList.remove('hidden', 'over');
   clearInterval(timerInt); timerInt = setInterval(tickTimer, 250); tickTimer();
 }
@@ -264,9 +265,9 @@ function tickTimer() {
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   }
 }
-function stopTimer() { clearInterval(timerInt); $('#timer').classList.add('hidden'); }
-$('#timer-plus').onclick = () => { timerEnd += 15000; $('#timer').classList.remove('over'); tickTimer(); };
-$('#timer-minus').onclick = () => { timerEnd -= 15000; tickTimer(); };
+function stopTimer() { clearInterval(timerInt); $('#timer').classList.add('hidden'); state.timerEnd = null; save(); }
+$('#timer-plus').onclick = () => { timerEnd += 15000; state.timerEnd = timerEnd; save(); $('#timer').classList.remove('over'); tickTimer(); };
+$('#timer-minus').onclick = () => { timerEnd -= 15000; state.timerEnd = timerEnd; save(); tickTimer(); };
 $('#timer-stop').onclick = stopTimer;
 
 // ---------- Historial ----------
@@ -337,7 +338,7 @@ function renderSettings() {
       <button class="btn block" id="import" style="margin-top:8px">Importar JSON</button>
       <input type="file" id="file" accept="application/json" class="hidden">
     </div>
-    <div class="card muted">Versión ${APP_VERSION} · ${state.workouts.length} entrenamientos<br>Pantalla ${screen.height} · ventana ${window.innerHeight} · ${navigator.standalone ? 'app' : 'navegador'}</div>`;
+    <div class="card muted">Versión ${APP_VERSION} · ${state.workouts.length} entrenamientos<br>Pantalla ${screen.height} · ventana ${window.innerHeight} · ${navigator.standalone ? 'app' : 'navegador'} · relleno barra ${getComputedStyle($('nav')).paddingBottom} · css ${getComputedStyle(document.documentElement).getPropertyValue('--css-v').trim() || 'viejo'}</div>`;
   bindAccount();
   $('#export').onclick = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -422,6 +423,7 @@ function fixViewport() {
   root.setProperty('--nav-pad', gap ? `max(0px, calc(env(safe-area-inset-bottom) - ${gap}px))` : 'env(safe-area-inset-bottom)');
 }
 fixViewport();
+if (state.active && state.timerEnd && Date.now() - state.timerEnd < 10 * 60000) startTimer(0, state.timerEnd);
 window.addEventListener('resize', fixViewport);
 window.addEventListener('orientationchange', () => setTimeout(fixViewport, 300));
 
@@ -433,7 +435,8 @@ if ('serviceWorker' in navigator) {
   });
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!reloaded) { reloaded = true; location.reload(); }
+    // En pleno entrenamiento no se recarga: la versión nueva se aplica la próxima vez que abras la app.
+    if (!reloaded && !state.active) { reloaded = true; location.reload(); }
   });
 }
 

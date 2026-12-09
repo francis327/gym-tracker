@@ -9,12 +9,14 @@
   --danger: #f87171;
   --radius: 14px;
   --vgap: 0px;
+  --css-v: v7;
   --nav-pad: env(safe-area-inset-bottom);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--text);
+html { background: #14171d; } /* la franja que iOS deja fuera de la ventana toma el color de la barra */
+html, body { margin: 0; color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
-body { padding-top: env(safe-area-inset-top); padding-bottom: calc(70px + var(--nav-pad)); }
+body { background: var(--bg); min-height: 100vh; box-sizing: border-box; padding-top: env(safe-area-inset-top); padding-bottom: calc(70px + var(--nav-pad)); }
 header { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 16px 6px; }
 header h1 { margin: 0; font-size: 26px; }
 #version { color: var(--muted); font-size: 12px; }
