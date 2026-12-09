@@ -1,6 +1,6 @@
 // Network-first: si hay internet siempre carga la última versión; sin internet usa la caché.
 // Cambia CACHE para forzar que los teléfonos tomen una versión nueva del SW.
-const CACHE = 'gym-v13';
+const CACHE = 'gym-v14';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -12,6 +12,7 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
+  if (new URL(e.request.url).pathname.endsWith('version.json')) return; // siempre directo a la red
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-store' })

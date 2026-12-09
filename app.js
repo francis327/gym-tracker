@@ -1,4 +1,4 @@
-const APP_VERSION = 'v13';
+const APP_VERSION = 'v14';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -116,6 +116,13 @@ function renderWorkout() {
   bindExerciseInputs();
 }
 const nextAlt = ex => ex.alts[(ex.alts.indexOf(ex.name) + 1) % ex.alts.length];
+function lastComment(name) {
+  for (let i = state.workouts.length - 1; i >= 0; i--) {
+    const ex = state.workouts[i].exercises.find(e => e.name.toLowerCase() === name.toLowerCase());
+    if (ex) return ex.comment || '';
+  }
+  return '';
+}
 function newExercise(name) {
   const prev = lastPerformance(name);
   const sets = prev ? prev.map(s => ({ w: s.w, r: s.r, done: false })) : [{ w: '', r: '', done: false }];
@@ -139,6 +146,8 @@ function exerciseCard(ex, i) {
         <td><input inputmode="numeric" data-f="r" value="${esc(s.r)}" placeholder="0"></td>
         <td><button class="check" data-act="done">✓</button></td></tr>`).join('')}
     </table>
+    ${lastComment(ex.name) ? `<div class="muted" style="margin-top:8px">💬 Última vez: ${esc(lastComment(ex.name))}</div>` : ''}
+    <input class="note" data-note maxlength="300" placeholder="Comentario…" value="${esc(ex.comment || '')}">
     <div class="row" style="margin-top:8px">
       <button class="btn small" data-act="add-set">+ Serie</button>
       <button class="btn small" data-act="del-set">− Serie</button>
@@ -148,7 +157,9 @@ function bindExerciseInputs() {
   const w = state.active;
   document.querySelectorAll('[data-ex]').forEach(card => {
     const ex = w.exercises[+card.dataset.ex];
-    card.querySelectorAll('input').forEach(inp => {
+    const note = card.querySelector('[data-note]');
+    if (note) note.oninput = () => { ex.comment = note.value; save(); };
+    card.querySelectorAll('tr input').forEach(inp => {
       inp.oninput = () => {
         const s = ex.sets[+inp.closest('tr').dataset.set];
         s[inp.dataset.f] = inp.value === '' ? '' : Number(inp.value.replace(',', '.'));
@@ -320,7 +331,7 @@ function renderHistory() {
       <div class="row between"><h2>${fmtDate(w.start)}</h2>
         <button class="btn small danger" data-del="${w.id}">Borrar</button></div>
       <div class="muted">${w.end ? fmtDur(w.end - w.start) + ' · ' : ''}${Math.round(vol).toLocaleString('es')} ${unit()} volumen</div>
-      ${w.exercises.map(e => `<div style="margin-top:8px"><b>${esc(e.name)}</b><br>${e.sets.map(s => `<span class="pill">${s.w}${unit()} × ${s.r}</span>`).join('')}</div>`).join('')}
+      ${w.exercises.map(e => `<div style="margin-top:8px"><b>${esc(e.name)}</b><br>${e.sets.map(s => `<span class="pill">${s.w}${unit()} × ${s.r}</span>`).join('')}${e.comment ? `<div class="muted">💬 ${esc(e.comment)}</div>` : ''}</div>`).join('')}
     </div>`;
   }).join('');
   v.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
@@ -378,8 +389,10 @@ function renderSettings() {
       <button class="btn block" id="import" style="margin-top:8px">Importar JSON</button>
       <input type="file" id="file" accept="application/json" class="hidden">
     </div>
+    <div class="card"><button class="btn block" id="check-update">Buscar actualización</button></div>
     <div class="card muted">Versión ${APP_VERSION} · ${state.workouts.length} entrenamientos<br>Pantalla ${screen.height} · ventana ${window.innerHeight} · ${navigator.standalone ? 'app' : 'navegador'} · relleno barra ${getComputedStyle($('nav')).paddingBottom} · css ${getComputedStyle(document.documentElement).getPropertyValue('--css-v').trim() || 'viejo'}</div>`;
   bindAccount();
+  $('#check-update').onclick = () => checkVersion(true);
   $('#export').onclick = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -467,6 +480,34 @@ fixViewport();
 if (state.active && state.timerEnd && Date.now() - state.timerEnd < 10 * 60000) startTimer(0, state.timerEnd);
 window.addEventListener('resize', fixViewport);
 window.addEventListener('orientationchange', () => setTimeout(fixViewport, 300));
+
+// ---------- Chequeo de versión (no depende del service worker ni de la caché) ----------
+let latestVersion = null;
+async function checkVersion(manual) {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    latestVersion = 'v' + (await r.json()).v;
+  } catch { if (manual) alert('No se pudo revisar: sin conexión.'); return; }
+  const pending = latestVersion !== APP_VERSION;
+  $('#update').classList.toggle('hidden', !pending);
+  if (pending) $('#update').textContent = `Nueva versión ${latestVersion} · toca para actualizar`;
+  if (pending && !state.active && !manual) applyUpdate();   // sin entrenamiento en curso se actualiza sola
+  if (manual && !pending) alert(`Ya tienes la última versión (${APP_VERSION}).`);
+  if (manual && pending) applyUpdate();
+}
+async function applyUpdate() {
+  save();
+  try {
+    if (window.caches) await Promise.all((await caches.keys()).map(k => caches.delete(k)));
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.update().catch(() => {});
+  } catch {}
+  location.replace(location.pathname + '?u=' + Date.now());   // URL distinta: salta la caché HTTP del iPhone
+}
+$('#update').onclick = applyUpdate;
+setInterval(checkVersion, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+window.addEventListener('pageshow', () => checkVersion());
 
 // ---------- Service worker (se actualiza solo) ----------
 if ('serviceWorker' in navigator) {

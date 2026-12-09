@@ -54,6 +54,9 @@ input, select { background: var(--card2); color: var(--text); border: 1px solid 
 input:focus { outline: 2px solid var(--accent); border-color: transparent; }
 
 .sets { width: 100%; border-collapse: collapse; margin-top: 8px; }
+input.note { margin-top: 8px; font-size: 14px; padding: 8px 10px; }
+#update { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 6px); z-index: 25; border: 0; border-radius: 12px;
+  padding: 12px; font-size: 14px; font-weight: 700; background: #facc15; color: #1f1a00; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
 .sets th small { font-size: 10px; opacity: .8; }
 .sets th { color: var(--muted); font-size: 12px; font-weight: 500; text-align: center; padding: 4px; }
 .sets td { padding: 3px; text-align: center; }

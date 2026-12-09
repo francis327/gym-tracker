@@ -7,6 +7,7 @@ V="$1"; MSG="$2"
 sed -i '' -E "s/const APP_VERSION = '[^']*';/const APP_VERSION = 'v$V';/" app.js
 sed -i '' -E "s/\?v=[0-9a-z]+/?v=$V/g" index.html
 sed -i '' -E "s/const CACHE = '[^']*';/const CACHE = 'gym-v$V';/" sw.js
+printf '{"v":"%s"}\n' "$V" > version.json
 for f in index.html style.css app.js sync.js routine.js sw.js manifest.webmanifest; do
   [ "$(wc -c < "$f")" -gt 300 ] || { echo "ABORTADO: $f está vacío o truncado"; exit 1; }
 done
