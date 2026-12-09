@@ -1,4 +1,4 @@
-const APP_VERSION = 'v8';
+const APP_VERSION = 'v9';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -443,9 +443,8 @@ function fixViewport() {
   const gap = standalone ? Math.max(0, screen.height - window.innerHeight) : 0;
   const root = document.documentElement.style;
   root.setProperty('--vgap', gap + 'px');
-  // En modo app siempre deja al menos 22px bajo el menú, para que la curva de la pantalla no corte las etiquetas.
-  const min = standalone ? '22px' : '0px';
-  root.setProperty('--nav-pad', gap ? `max(${min}, calc(env(safe-area-inset-bottom) - ${gap}px))` : `max(${min}, env(safe-area-inset-bottom))`);
+  // En modo app el relleno bajo el menú es fijo (no depende de lo que reporte iOS): 12px, o 0 si iOS ya deja una franja.
+  root.setProperty('--nav-pad', standalone ? (gap ? '0px' : '12px') : 'env(safe-area-inset-bottom)');
 }
 fixViewport();
 if (state.active && state.timerEnd && Date.now() - state.timerEnd < 10 * 60000) startTimer(0, state.timerEnd);
