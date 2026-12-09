@@ -65,14 +65,14 @@ const Sync = {
   },
   toRow(w) {
     return {
-      id: w.id, name: w.name || null, exercises: w.exercises, source: w.source || 'app',
+      id: w.id, name: w.name || null, exercises: w.exercises, source: w.source || 'app', routine: w.routine || null, block: w.block || null,
       started_at: new Date(w.start).toISOString(), ended_at: w.end ? new Date(w.end).toISOString() : null,
       updated_at: new Date().toISOString(),
     };
   },
   fromRow(r) {
     return { id: r.id, name: r.name || '', start: Date.parse(r.started_at), end: r.ended_at ? Date.parse(r.ended_at) : null,
-      exercises: r.exercises, source: r.source };
+      exercises: r.exercises, source: r.source, routine: r.routine, block: r.block };
   },
 
   async run() {

@@ -1,4 +1,4 @@
-const APP_VERSION = 'v4';
+const APP_VERSION = 'v5';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -58,7 +58,6 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   tab = b.dataset.tab;
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
   render();
-Sync.run();
 });
 const TITLES = { workout: 'Entrenar', history: 'Historial', progress: 'Progreso', settings: 'Ajustes' };
 function render() {
@@ -71,19 +70,7 @@ function render() {
 function renderWorkout() {
   const v = $('#view');
   const w = state.active;
-  if (!w) {
-    const last = state.workouts[state.workouts.length - 1];
-    v.innerHTML = `
-      <div class="card">
-        <h2>¿Listo para entrenar?</h2>
-        <p class="muted">${last ? `Último: ${fmtDate(last.start)} · ${last.exercises.map(e => esc(e.name)).join(', ')}` : 'Aún no hay entrenamientos.'}</p>
-        <button class="btn primary block" id="start">Empezar entrenamiento</button>
-        ${last ? '<button class="btn block" id="repeat" style="margin-top:8px">Repetir el último</button>' : ''}
-      </div>`;
-    $('#start').onclick = () => startWorkout();
-    if (last) $('#repeat').onclick = () => startWorkout(last.exercises.map(e => e.name));
-    return;
-  }
+  if (!w) return renderStart(v);
   v.innerHTML = `
     <div class="card row between">
       <div><h2>${esc(w.name || 'Entrenamiento')}</h2><div class="muted" id="elapsed"></div></div>
@@ -106,9 +93,11 @@ function newExercise(name) {
 function exerciseCard(ex, i) {
   const prev = lastPerformance(ex.name) || [];
   return `<div class="card" data-ex="${i}">
-    <div class="ex-head"><h2>${esc(ex.name)}</h2>
+    <div class="ex-head"><h2>${ex.main ? '★ ' : ''}${esc(ex.name)}</h2>
       <div class="row"><button class="btn small" data-act="rest">⏱ ${fmtRest(ex.rest || defaultRest(ex.name))}</button>
       <button class="btn small danger" data-act="del-ex">✕</button></div></div>
+    ${ex.target ? `<div class="target">Objetivo: ${esc(ex.target)}</div>` : ''}
+    ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
     <table class="sets">
       <tr><th>#</th><th>Anterior</th><th>${unit()}</th><th>Reps</th><th></th></tr>
       ${ex.sets.map((s, j) => `<tr class="${s.done ? 'done' : ''}" data-set="${j}">
@@ -153,14 +142,65 @@ function bindExerciseInputs() {
         w.exercises.splice(+card.dataset.ex, 1);
       }
       save(); render();
-Sync.run();
     });
   });
+}
+let startStage = null; // null = inicio · 'pick' = elegir día · dayId = vista previa del día
+function renderStart(v) {
+  const last = state.workouts[state.workouts.length - 1];
+  if (!startStage) {
+    v.innerHTML = `
+      <div class="card">
+        <h2>¿Listo para entrenar?</h2>
+        <p class="muted">${last ? `Último: ${fmtDate(last.start)} · ${esc(last.name || last.exercises.map(e => e.name).join(', '))}` : 'Aún no hay entrenamientos.'}</p>
+        <button class="btn primary block" id="go">Empezar entrenamiento</button>
+      </div>`;
+    $('#go').onclick = () => { startStage = 'pick'; render(); };
+    return;
+  }
+  if (startStage === 'pick') {
+    const next = nextRoutineDay();
+    v.innerHTML = `
+      <div class="card">
+        <h2>¿Qué día quieres hacer?</h2>
+        ${ROUTINE.order.map(id => `<button class="btn block ${id === next ? 'primary' : ''}" data-day="${id}" style="margin-top:8px">
+          ${ROUTINE.days[id].name} · semana ${routineWeek(id)}/${ROUTINE.weeks}${id === next ? ' · toca hoy' : ''}</button>`).join('')}
+        <button class="btn block" id="free" style="margin-top:8px">Entrenamiento libre</button>
+        ${last ? '<button class="btn block" id="repeat" style="margin-top:8px">Repetir el último</button>' : ''}
+        <button class="btn danger block" id="back" style="margin-top:8px">Volver</button>
+      </div>`;
+    v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { startStage = b.dataset.day; render(); });
+    $('#free').onclick = () => { startStage = null; startWorkout(); };
+    if (last) $('#repeat').onclick = () => { startStage = null; startWorkout(last.exercises.map(e => e.name)); };
+    $('#back').onclick = () => { startStage = null; render(); };
+    return;
+  }
+  const dayId = startStage, d = ROUTINE.days[dayId];
+  const exs = buildRoutineExercises(dayId);
+  v.innerHTML = `
+    <div class="card">
+      <h2>${d.name} · semana ${routineWeek(dayId)}/${ROUTINE.weeks}</h2>
+      ${exs.map(ex => `<div class="list-item" style="display:block">
+        <div class="row between"><b>${ex.main ? '★ ' : ''}${esc(ex.name)}</b><span class="muted">⏱ ${fmtRest(ex.rest)}</span></div>
+        <div class="target">${esc(ex.target)}</div>
+        <div class="muted">${ex.sets.map(s => `${s.w ? s.w + ' kg × ' : ''}${s.r}`).join(' · ')}</div>
+        ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
+      </div>`).join('')}
+    </div>
+    <button class="btn primary block" id="begin">Empezar ${d.name}</button>
+    <button class="btn block" id="back" style="margin-top:8px">Elegir otro día</button>`;
+  $('#begin').onclick = () => { startStage = null; startRoutine(dayId); };
+  $('#back').onclick = () => { startStage = 'pick'; render(); };
+}
+function startRoutine(dayId) {
+  const d = ROUTINE.days[dayId];
+  state.active = { id: uid(), start: Date.now(), name: `${d.name} · semana ${routineWeek(dayId)}`,
+    routine: dayId, block: ROUTINE.block, exercises: buildRoutineExercises(dayId) };
+  save(); render();
 }
 function startWorkout(names = []) {
   state.active = { id: uid(), start: Date.now(), name: '', exercises: names.map(newExercise) };
   save(); render();
-Sync.run();
 }
 function finishWorkout() {
   const w = state.active;
@@ -176,7 +216,6 @@ function finishWorkout() {
   save(); Sync.queue('upsert', w.id); Sync.run(); tab = 'history';
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
   render();
-Sync.run();
 }
 function updateElapsed() {
   const el = $('#elapsed');
@@ -247,7 +286,6 @@ function renderHistory() {
     if (!confirm('¿Borrar este entrenamiento?')) return;
     state.workouts = state.workouts.filter(w => w.id !== b.dataset.del); save();
     Sync.queue('delete', b.dataset.del); Sync.run(); render();
-Sync.run();
   });
 }
 
@@ -317,7 +355,6 @@ function renderSettings() {
       if (!confirm(`Importar ${data.workouts.length} entrenamientos? Reemplaza los actuales.`)) return;
       state = Object.assign({}, defaults, data, { auth: state.auth, pending: state.pending }); save();
       state.workouts.forEach(w => Sync.queue('upsert', w.id)); Sync.run(); render();
-Sync.run();
     } catch { alert('Archivo inválido'); }
   };
 }
@@ -360,7 +397,6 @@ function bindAccount() {
     try {
       const r = await Sync.signUp(...creds());
       if (r === 'confirm') msg('Revisa tu email y confirma la cuenta; después toca "Entrar".'); else render();
-Sync.run();
     } catch (e) { msg(e.message); }
   };
 }

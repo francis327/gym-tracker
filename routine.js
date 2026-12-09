@@ -1,0 +1,79 @@
+// Rutina PPL · Bloque 1 (12 semanas). El detalle y las reglas están en data/rutina-ppl.md (local).
+// "week" = número de veces que ya hiciste ese día en este bloque + 1.
+
+const spread = (total, sets) => Array.from({ length: sets }, (_, i) => Math.floor(total / sets) + (i < total % sets ? 1 : 0));
+const BENCH = [[57.5, 6], [60, 6], [62.5, 6], [65, 6], [67.5, 6], [67.5, 7], [70, 6], [70, 7], [72.5, 6], [72.5, 7], [75, 6], [75, 7]];
+
+const ROUTINE = {
+  block: 'b1',
+  weeks: 12,
+  order: ['pull', 'legs', 'push'],
+  days: {
+    pull: {
+      name: 'Pull',
+      exercises: [
+        { name: 'Dominadas', main: true, rest: 120, note: 'Estrictas, brazos estirados abajo. Lo que falte, con banda.',
+          plan: wk => { const t = wk === 12 ? 30 : 17 + wk; return { target: `Total ${t} reps en 5 series`, sets: spread(t, 5).map(r => ({ w: 0, r })) }; } },
+        { name: 'Remo con mancuerna', sets: 3, reps: [8, 12], rest: 90, start: 25 },
+        { name: 'Remo en polea sentado', sets: 3, reps: [10, 12], rest: 90, start: 40 },
+        { name: 'Curl con barra', sets: 3, reps: [8, 10], rest: 60, start: 25, superset: 'A1 · superserie con elevación de rodillas' },
+        { name: 'Elevación de rodillas colgado', sets: 3, reps: [8, 12], rest: 60, start: 0, superset: 'A2' },
+        { name: 'Curl martillo', sets: 2, reps: [10, 12], rest: 60, start: 10 },
+      ],
+    },
+    legs: {
+      name: 'Legs',
+      exercises: [
+        { name: 'Sentadilla', main: true, rest: 150, note: 'Aproximación: barra×8, 50%×4, 70%×2, 85%×1.',
+          plan: wk => { const w = 70 + 2.5 * (wk - 1); return { target: `4 × 6 · ${w} kg`, sets: Array(4).fill(0).map(() => ({ w, r: 6 })) }; } },
+        { name: 'Peso muerto rumano', sets: 3, reps: [8, 8], rest: 120, start: 60 },
+        { name: 'Curl femoral acostado', sets: 3, reps: [10, 12], rest: 60, start: 45, superset: 'A1 · superserie con extensión de cuádriceps' },
+        { name: 'Extensión de cuádriceps', sets: 3, reps: [10, 12], rest: 60, start: 70, superset: 'A2' },
+        { name: 'Pantorrillas sentado', sets: 3, reps: [10, 15], rest: 60, start: 45, superset: 'B1 · superserie con crunch en polea' },
+        { name: 'Crunch en polea', sets: 3, reps: [10, 12], rest: 60, start: 55, superset: 'B2' },
+      ],
+    },
+    push: {
+      name: 'Push',
+      exercises: [
+        { name: 'Press banca', main: true, rest: 120, note: 'Aproximación: barra×8, 50%×4, 70%×2, 85%×1.',
+          plan: wk => { const [w, r] = BENCH[wk - 1]; return { target: `4 × ${r} · ${w} kg`, sets: Array(4).fill(0).map(() => ({ w, r })) }; } },
+        { name: 'Press militar con mancuernas', sets: 3, reps: [8, 12], rest: 90, start: 15, note: 'Peso por mano.' },
+        { name: 'Fondos', rest: 90,
+          plan: wk => { const t = 12 + wk; return { target: `Total ${t} reps en 3 series`, sets: spread(t, 3).map(r => ({ w: 0, r })) }; } },
+        { name: 'Elevaciones laterales', sets: 3, reps: [12, 15], rest: 60, start: 6, superset: 'A1 · superserie con extensión de tríceps', note: 'Peso por mano.' },
+        { name: 'Extensión de tríceps con cuerda', sets: 3, reps: [10, 12], rest: 60, start: 40, superset: 'A2' },
+      ],
+    },
+  },
+};
+
+function routineWeek(dayId) {
+  const done = state.workouts.filter(w => w.block === ROUTINE.block && w.routine === dayId).length;
+  return Math.min(done + 1, ROUTINE.weeks);
+}
+function nextRoutineDay() {
+  const last = [...state.workouts].reverse().find(w => w.block === ROUTINE.block && w.routine);
+  if (!last) return ROUTINE.order[0];
+  return ROUTINE.order[(ROUTINE.order.indexOf(last.routine) + 1) % ROUTINE.order.length];
+}
+function buildRoutineExercises(dayId) {
+  const wk = routineWeek(dayId);
+  return ROUTINE.days[dayId].exercises.map(def => {
+    const info = [def.superset, def.note].filter(Boolean).join(' · ');
+    if (def.plan) {
+      const p = def.plan(wk);
+      return { name: def.name, rest: def.rest, target: p.target, info, main: !!def.main, sets: p.sets.map(s => ({ ...s, done: false })) };
+    }
+    const [lo, hi] = def.reps;
+    const target = `${def.sets} × ${lo === hi ? lo : `${lo}–${hi}`}`;
+    const prev = lastPerformance(def.name);
+    let sets;
+    if (prev && prev.length) {
+      sets = Array.from({ length: def.sets }, (_, i) => { const p = prev[i] || prev[prev.length - 1]; return { w: p.w, r: p.r, done: false }; });
+    } else {
+      sets = Array.from({ length: def.sets }, () => ({ w: def.start, r: lo, done: false }));
+    }
+    return { name: def.name, rest: def.rest, target, info, sets };
+  });
+}
