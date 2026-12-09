@@ -1,4 +1,4 @@
-const APP_VERSION = 'v11';
+const APP_VERSION = 'v12';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -38,6 +38,15 @@ const fmtDate = ts => new Date(ts).toLocaleDateString('es', { weekday: 'short', 
 const fmtDur = ms => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`; };
 const e1rm = (w, r) => (w && r) ? w * (1 + r / 30) : 0; // Epley
 const unit = () => 'kg';
+
+// Aclaración de qué peso se anota: por lado (mancuernas / unilateral) o sin contar la barra o máquina.
+const PER_SIDE = /mancuerna|martillo|lateral|dumbbell|concentrad|unilateral|una mano|a 1 mano|b[uú]lgara|zancada|lunge/i;
+const NO_BAR = /smith|pantorrill|calf|prensa|leg press|hack/i;
+function weightNote(name) {
+  if (NO_BAR.test(name)) return 'sin barra';
+  if (PER_SIDE.test(name)) return 'por lado';
+  return '';
+}
 
 // Descanso según tipo de ejercicio: main/compuesto pesado 2 min, accesorio 90 s, músculo chico 60 s.
 const REST_OPTIONS = [60, 90, 120, 180];
@@ -120,7 +129,7 @@ function exerciseCard(ex, i) {
     ${ex.target ? `<div class="target">Objetivo: ${esc(ex.target)}</div>` : ''}
     ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
     <table class="sets">
-      <tr><th>#</th><th>Anterior</th><th>${unit()}</th><th>Reps</th><th></th></tr>
+      <tr><th>#</th><th>Anterior</th><th>${unit()}${weightNote(ex.name) ? `<br><small>${weightNote(ex.name)}</small>` : ''}</th><th>Reps</th><th></th></tr>
       ${ex.sets.map((s, j) => `<tr class="${s.done ? 'done' : ''}" data-set="${j}">
         <td class="n">${j + 1}</td>
         <td class="prev">${prev[j] ? `${prev[j].w}×${prev[j].r}` : '—'}</td>
@@ -204,7 +213,7 @@ function renderStart(v) {
       ${exs.map(ex => `<div class="list-item" style="display:block">
         <div class="row between"><b>${ex.main ? '★ ' : ''}${esc(ex.name)}</b><span class="muted">⏱ ${fmtRest(ex.rest)}</span></div>
         <div class="target">${esc(ex.target)}</div>
-        <div class="muted">${ex.sets.map(s => `${s.w ? s.w + ' kg × ' : ''}${s.r}`).join(' · ')}</div>
+        <div class="muted">${ex.sets.map(s => `${s.w ? s.w + ' kg × ' : ''}${s.r}`).join(' · ')}${ex.sets.some(s => s.w) && weightNote(ex.name) ? ` (kg ${weightNote(ex.name)})` : ''}</div>
         ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
       </div>`).join('')}
     </div>

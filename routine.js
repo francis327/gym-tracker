@@ -38,10 +38,10 @@ const ROUTINE = {
       exercises: [
         { name: 'Press banca', main: true, rest: 120, note: 'Aproximación: barra×8, 50%×4, 70%×2, 85%×1.',
           plan: wk => { const [w, r] = BENCH[wk - 1]; return { target: `4 × ${r} · ${w} kg`, sets: Array(4).fill(0).map(() => ({ w, r })) }; } },
-        { name: 'Press militar con mancuernas', sets: 3, reps: [8, 12], rest: 90, start: 15, note: 'Peso por mano.' },
+        { name: 'Press militar con mancuernas', sets: 3, reps: [8, 12], rest: 90, start: 15 },
         { name: 'Fondos', rest: 90,
           plan: wk => { const t = 12 + wk; return { target: `Total ${t} reps en 3 series`, sets: spread(t, 3).map(r => ({ w: 0, r })) }; } },
-        { name: 'Elevaciones laterales', sets: 3, reps: [12, 15], rest: 60, start: 6, superset: 'A1 · superserie con extensión de tríceps', note: 'Peso por mano.' },
+        { name: 'Elevaciones laterales', sets: 3, reps: [12, 15], rest: 60, start: 6, superset: 'A1 · superserie con extensión de tríceps' },
         { name: 'Extensión de tríceps con cuerda', sets: 3, reps: [10, 12], rest: 60, start: 40, superset: 'A2' },
       ],
     },

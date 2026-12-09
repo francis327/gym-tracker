@@ -54,6 +54,7 @@ input, select { background: var(--card2); color: var(--text); border: 1px solid 
 input:focus { outline: 2px solid var(--accent); border-color: transparent; }
 
 .sets { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.sets th small { font-size: 10px; opacity: .8; }
 .sets th { color: var(--muted); font-size: 12px; font-weight: 500; text-align: center; padding: 4px; }
 .sets td { padding: 3px; text-align: center; }
 .sets td input { text-align: center; padding: 8px 4px; }
