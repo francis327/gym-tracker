@@ -1,4 +1,4 @@
-const APP_VERSION = 'v7';
+const APP_VERSION = 'v8';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -8,7 +8,28 @@ function load() {
   try { return Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY)) || {}); }
   catch { return structuredClone(defaults); }
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); scheduleBackup(); }
+
+// Respaldo del entrenamiento en curso: sube un borrador a la nube ~1,5 s después de cada cambio.
+var backupT = null, lastBackup = '';
+function scheduleBackup() {
+  if (!state.active || typeof Sync === 'undefined' || !Sync.loggedIn()) return;
+  if (JSON.stringify(state.active) === lastBackup) return;
+  clearTimeout(backupT);
+  backupT = setTimeout(() => {
+    if (!state.active) return;
+    lastBackup = JSON.stringify(state.active);
+    Sync.queue('upsert', state.active.id);
+    Sync.run();
+  }, 1500);
+}
+function discardActive() {
+  const id = state.active && state.active.id;
+  clearTimeout(backupT);
+  state.active = null; stopTimer();
+  if (id) Sync.queue('delete', id);
+  save(); Sync.run(); render();
+}
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -82,7 +103,7 @@ function renderWorkout() {
   updateElapsed();
   $('#finish').onclick = finishWorkout;
   $('#add-ex').onclick = () => pickExercise(name => { w.exercises.push(newExercise(name)); save(); render(); });
-  $('#discard').onclick = () => { if (confirm('¿Descartar este entrenamiento?')) { state.active = null; save(); render(); } };
+  $('#discard').onclick = () => { if (confirm('¿Descartar este entrenamiento?')) discardActive(); };
   bindExerciseInputs();
 }
 function newExercise(name) {
@@ -204,11 +225,13 @@ function startWorkout(names = []) {
 }
 function finishWorkout() {
   const w = state.active;
-  w.exercises = w.exercises.map(e => ({ ...e, sets: e.sets.filter(s => s.done) })).filter(e => e.sets.length);
-  if (!w.exercises.length) {
-    if (confirm('No hay series completadas. ¿Descartar?')) { state.active = null; save(); render(); }
+  const doneEx = w.exercises.map(e => ({ ...e, sets: e.sets.filter(s => s.done) })).filter(e => e.sets.length);
+  if (!doneEx.length) {
+    if (confirm('No hay series completadas. ¿Descartar?')) discardActive();
     return;
   }
+  clearTimeout(backupT);
+  w.exercises = doneEx;
   w.end = Date.now();
   state.workouts.push(w);
   state.active = null;
@@ -420,7 +443,9 @@ function fixViewport() {
   const gap = standalone ? Math.max(0, screen.height - window.innerHeight) : 0;
   const root = document.documentElement.style;
   root.setProperty('--vgap', gap + 'px');
-  root.setProperty('--nav-pad', gap ? `max(0px, calc(env(safe-area-inset-bottom) - ${gap}px))` : 'env(safe-area-inset-bottom)');
+  // En modo app siempre deja al menos 22px bajo el menú, para que la curva de la pantalla no corte las etiquetas.
+  const min = standalone ? '22px' : '0px';
+  root.setProperty('--nav-pad', gap ? `max(${min}, calc(env(safe-area-inset-bottom) - ${gap}px))` : `max(${min}, env(safe-area-inset-bottom))`);
 }
 fixViewport();
 if (state.active && state.timerEnd && Date.now() - state.timerEnd < 10 * 60000) startTimer(0, state.timerEnd);
@@ -442,3 +467,4 @@ if ('serviceWorker' in navigator) {
 
 render();
 Sync.run();
+scheduleBackup();

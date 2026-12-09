@@ -1,6 +1,6 @@
 // Network-first: si hay internet siempre carga la última versión; sin internet usa la caché.
 // Cambia CACHE para forzar que los teléfonos tomen una versión nueva del SW.
-const CACHE = 'gym-v7';
+const CACHE = 'gym-v8';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

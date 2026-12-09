@@ -65,7 +65,7 @@ const Sync = {
   },
   toRow(w) {
     return {
-      id: w.id, name: w.name || null, exercises: w.exercises, source: w.source || 'app', routine: w.routine || null, block: w.block || null,
+      id: w.id, name: w.name || null, exercises: w.exercises, source: w.source || 'app', in_progress: !!(state.active && state.active.id === w.id), routine: w.routine || null, block: w.block || null,
       started_at: new Date(w.start).toISOString(), ended_at: w.end ? new Date(w.end).toISOString() : null,
       updated_at: new Date().toISOString(),
     };
@@ -84,7 +84,7 @@ const Sync = {
       while ((state.pending || []).length) {
         const p = state.pending[0];
         if (p.op === 'upsert') {
-          const w = state.workouts.find(x => x.id === p.id);
+          const w = (state.active && state.active.id === p.id) ? state.active : state.workouts.find(x => x.id === p.id);
           if (w) await this.rest('POST', 'workouts?on_conflict=id', this.toRow(w));
         } else if (p.op === 'delete') {
           await this.rest('DELETE', `workouts?id=eq.${encodeURIComponent(p.id)}`);
@@ -93,9 +93,20 @@ const Sync = {
       }
       // 2) Bajar todo (la nube manda)
       const rows = await this.rest('GET', 'workouts?select=*&source=eq.app&order=started_at.asc');
-      state.workouts = rows.map(r => this.fromRow(r));
+      // Lo que cambió en el teléfono mientras se descargaba no se pisa: sigue pendiente y manda lo local.
+      const pend = new Set((state.pending || []).map(p => p.id));
+      const localKeep = state.workouts.filter(w => pend.has(w.id));
+      const activeId = state.active && state.active.id;
+      state.workouts = rows.filter(r => !r.in_progress && !pend.has(r.id) && r.id !== activeId).map(r => this.fromRow(r))
+        .concat(localKeep).sort((a, b) => a.start - b.start);
+      // Recuperación: si el teléfono no tiene entrenamiento en curso pero la nube sí tiene un borrador, se restaura.
+      const draft = rows.filter(r => r.in_progress && !pend.has(r.id)).pop();
+      let restored = false;
+      if (!state.active && draft) { const d = this.fromRow(draft); d.end = null; state.active = d; restored = true; }
       save();
       this.set('ok');
+      if (restored && typeof render === 'function') render();
+      if ((state.pending || []).length) setTimeout(() => this.run(), 500);
     } catch (e) {
       this.lastError = e.message;
       this.set(navigator.onLine ? 'error' : 'offline');
