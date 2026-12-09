@@ -2,6 +2,10 @@
 // "week" = número de veces que ya hiciste ese día en este bloque + 1.
 
 const spread = (total, sets) => Array.from({ length: sets }, (_, i) => Math.floor(total / sets) + (i < total % sets ? 1 : 0));
+// Series de aproximación en kg (redondeadas a 2,5): barra×8, 50%×4, 70%×2, 85%×1.
+const r25 = x => Math.round(x / 2.5) * 2.5;
+const kgTxt = x => String(x).replace('.', ',');
+const warmup = w => `Aproximación: barra × 8 · ${kgTxt(r25(w * 0.5))} kg × 4 · ${kgTxt(r25(w * 0.7))} kg × 2 · ${kgTxt(r25(w * 0.85))} kg × 1`;
 const BENCH = [[57.5, 6], [60, 6], [62.5, 6], [65, 6], [67.5, 6], [67.5, 7], [70, 6], [70, 7], [72.5, 6], [72.5, 7], [75, 6], [75, 7]];
 
 const ROUTINE = {
@@ -24,8 +28,8 @@ const ROUTINE = {
     legs: {
       name: 'Legs',
       exercises: [
-        { name: 'Sentadilla', main: true, rest: 150, note: 'Aproximación: barra×8, 50%×4, 70%×2, 85%×1.',
-          plan: wk => { const w = 70 + 2.5 * (wk - 1); return { target: `4 × 6 · ${w} kg`, sets: Array(4).fill(0).map(() => ({ w, r: 6 })) }; } },
+        { name: 'Sentadilla', main: true, rest: 150,
+          plan: wk => { const w = 70 + 2.5 * (wk - 1); return { target: `4 × 6 · ${w} kg`, note: warmup(w), sets: Array(4).fill(0).map(() => ({ w, r: 6 })) }; } },
         { name: 'Peso muerto rumano', sets: 3, reps: [8, 8], rest: 120, start: 60 },
         { name: 'Curl femoral acostado', sets: 3, reps: [10, 12], rest: 60, start: 45, superset: 'A1 · superserie con extensión de cuádriceps' },
         { name: 'Extensión de cuádriceps', sets: 3, reps: [10, 12], rest: 60, start: 70, superset: 'A2' },
@@ -36,8 +40,8 @@ const ROUTINE = {
     push: {
       name: 'Push',
       exercises: [
-        { name: 'Press banca', main: true, rest: 120, note: 'Aproximación: barra×8, 50%×4, 70%×2, 85%×1.',
-          plan: wk => { const [w, r] = BENCH[wk - 1]; return { target: `4 × ${r} · ${w} kg`, sets: Array(4).fill(0).map(() => ({ w, r })) }; } },
+        { name: 'Press banca', main: true, rest: 120,
+          plan: wk => { const [w, r] = BENCH[wk - 1]; return { target: `4 × ${r} · ${w} kg`, note: warmup(w), sets: Array(4).fill(0).map(() => ({ w, r })) }; } },
         { name: 'Press militar con mancuernas', sets: 3, reps: [8, 12], rest: 90, start: 15 },
         { name: 'Fondos', rest: 90,
           plan: wk => { const t = 12 + wk; return { target: `Total ${t} reps en 3 series`, sets: spread(t, 3).map(r => ({ w: 0, r })) }; } },
@@ -71,7 +75,7 @@ function buildRoutineExercises(dayId) {
     const info = [def.superset, def.note].filter(Boolean).join(' · ');
     if (def.plan) {
       const p = def.plan(wk);
-      return { name: def.name, rest: def.rest, target: p.target, info, main: !!def.main, sets: p.sets.map(s => ({ ...s, done: false })) };
+      return { name: def.name, rest: def.rest, target: p.target, info: [info, p.note].filter(Boolean).join(' · '), main: !!def.main, sets: p.sets.map(s => ({ ...s, done: false })) };
     }
     const name = def.alts ? pickAlt(def.alts) : def.name;
     const [lo, hi] = def.reps;
