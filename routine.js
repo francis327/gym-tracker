@@ -14,8 +14,8 @@ const ROUTINE = {
       exercises: [
         { name: 'Dominadas', main: true, rest: 120, note: 'Estrictas, brazos estirados abajo. Lo que falte, con banda.',
           plan: wk => { const t = wk === 12 ? 30 : 17 + wk; return { target: `Total ${t} reps en 5 series`, sets: spread(t, 5).map(r => ({ w: 0, r })) }; } },
-        { name: 'Remo con mancuerna', sets: 3, reps: [8, 12], rest: 90, start: 25 },
-        { name: 'Remo en polea sentado', sets: 3, reps: [10, 12], rest: 90, start: 40 },
+        { name: 'Remo unilateral con mancuerna', sets: 3, reps: [8, 12], rest: 90, start: 25 },
+        { name: 'Remo sentado en máquina de cables', alts: ['Remo sentado en máquina de cables', 'Remo sentado en rack'], sets: 3, reps: [10, 12], rest: 90, start: 40 },
         { name: 'Curl con barra', sets: 3, reps: [8, 10], rest: 60, start: 25, superset: 'A1 · superserie con elevación de rodillas' },
         { name: 'Elevación de rodillas colgado', sets: 3, reps: [8, 12], rest: 60, start: 0, superset: 'A2' },
         { name: 'Curl martillo', sets: 2, reps: [10, 12], rest: 60, start: 10 },
@@ -57,6 +57,14 @@ function nextRoutineDay() {
   if (!last) return ROUTINE.order[0];
   return ROUTINE.order[(ROUTINE.order.indexOf(last.routine) + 1) % ROUTINE.order.length];
 }
+// Entre las variantes de un ejercicio, parte con la última que hiciste.
+function pickAlt(alts) {
+  for (let i = state.workouts.length - 1; i >= 0; i--) {
+    const ex = state.workouts[i].exercises.find(e => alts.includes(e.name));
+    if (ex) return ex.name;
+  }
+  return alts[0];
+}
 function buildRoutineExercises(dayId) {
   const wk = routineWeek(dayId);
   return ROUTINE.days[dayId].exercises.map(def => {
@@ -65,15 +73,16 @@ function buildRoutineExercises(dayId) {
       const p = def.plan(wk);
       return { name: def.name, rest: def.rest, target: p.target, info, main: !!def.main, sets: p.sets.map(s => ({ ...s, done: false })) };
     }
+    const name = def.alts ? pickAlt(def.alts) : def.name;
     const [lo, hi] = def.reps;
     const target = `${def.sets} × ${lo === hi ? lo : `${lo}–${hi}`}`;
-    const prev = lastPerformance(def.name);
+    const prev = lastPerformance(name);
     let sets;
     if (prev && prev.length) {
       sets = Array.from({ length: def.sets }, (_, i) => { const p = prev[i] || prev[prev.length - 1]; return { w: p.w, r: p.r, done: false }; });
     } else {
       sets = Array.from({ length: def.sets }, () => ({ w: def.start, r: lo, done: false }));
     }
-    return { name: def.name, rest: def.rest, target, info, sets };
+    return { name, rest: def.rest, target, info, sets, ...(def.alts ? { alts: def.alts } : {}) };
   });
 }

@@ -1,4 +1,4 @@
-const APP_VERSION = 'v12';
+const APP_VERSION = 'v13';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -115,6 +115,7 @@ function renderWorkout() {
   $('#discard').onclick = () => { if (confirm('¿Descartar este entrenamiento?')) discardActive(); };
   bindExerciseInputs();
 }
+const nextAlt = ex => ex.alts[(ex.alts.indexOf(ex.name) + 1) % ex.alts.length];
 function newExercise(name) {
   const prev = lastPerformance(name);
   const sets = prev ? prev.map(s => ({ w: s.w, r: s.r, done: false })) : [{ w: '', r: '', done: false }];
@@ -128,6 +129,7 @@ function exerciseCard(ex, i) {
       <button class="btn small danger" data-act="del-ex">✕</button></div></div>
     ${ex.target ? `<div class="target">Objetivo: ${esc(ex.target)}</div>` : ''}
     ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
+    ${ex.alts ? `<button class="btn small" data-act="swap" style="margin-top:8px">⇄ Cambiar a: ${esc(nextAlt(ex))}</button>` : ''}
     <table class="sets">
       <tr><th>#</th><th>Anterior</th><th>${unit()}${weightNote(ex.name) ? `<br><small>${weightNote(ex.name)}</small>` : ''}</th><th>Reps</th><th></th></tr>
       ${ex.sets.map((s, j) => `<tr class="${s.done ? 'done' : ''}" data-set="${j}">
@@ -162,6 +164,11 @@ function bindExerciseInputs() {
       } else if (act === 'add-set') {
         const l = ex.sets[ex.sets.length - 1];
         ex.sets.push({ w: l ? l.w : '', r: l ? l.r : '', done: false });
+      } else if (act === 'swap') {
+        // Cambia de variante: las series ya hechas se quedan; las pendientes toman los pesos de la última vez con esa variante.
+        ex.name = nextAlt(ex);
+        const prev = lastPerformance(ex.name);
+        if (prev) ex.sets.forEach((s, j) => { if (!s.done) { const p = prev[j] || prev[prev.length - 1]; s.w = p.w; s.r = p.r; } });
       } else if (act === 'rest') {
         const cur = ex.rest || defaultRest(ex.name);
         ex.rest = REST_OPTIONS[(REST_OPTIONS.indexOf(cur) + 1) % REST_OPTIONS.length];
@@ -215,6 +222,7 @@ function renderStart(v) {
         <div class="target">${esc(ex.target)}</div>
         <div class="muted">${ex.sets.map(s => `${s.w ? s.w + ' kg × ' : ''}${s.r}`).join(' · ')}${ex.sets.some(s => s.w) && weightNote(ex.name) ? ` (kg ${weightNote(ex.name)})` : ''}</div>
         ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
+        ${ex.alts ? `<div class="muted">⇄ Alternativa: ${esc(nextAlt(ex))}</div>` : ''}
       </div>`).join('')}
     </div>
     <button class="btn primary block" id="begin">Empezar ${d.name}</button>
