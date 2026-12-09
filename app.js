@@ -1,4 +1,4 @@
-const APP_VERSION = 'v5';
+const APP_VERSION = 'v6';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -337,7 +337,7 @@ function renderSettings() {
       <button class="btn block" id="import" style="margin-top:8px">Importar JSON</button>
       <input type="file" id="file" accept="application/json" class="hidden">
     </div>
-    <div class="card muted">Versión ${APP_VERSION} · ${state.workouts.length} entrenamientos</div>`;
+    <div class="card muted">Versión ${APP_VERSION} · ${state.workouts.length} entrenamientos<br>Pantalla ${screen.height} · ventana ${window.innerHeight} · ${navigator.standalone ? 'app' : 'navegador'}</div>`;
   bindAccount();
   $('#export').onclick = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -412,6 +412,18 @@ function renderBody() {
   ({ workout: renderWorkout, history: renderHistory, progress: renderProgress, settings: renderSettings })[tab]();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) Sync.run(); });
+
+// ---------- Ajuste de viewport en la PWA de iOS ----------
+function fixViewport() {
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const gap = standalone ? Math.max(0, screen.height - window.innerHeight) : 0;
+  const root = document.documentElement.style;
+  root.setProperty('--vgap', gap + 'px');
+  root.setProperty('--nav-pad', gap ? `max(0px, calc(env(safe-area-inset-bottom) - ${gap}px))` : 'env(safe-area-inset-bottom)');
+}
+fixViewport();
+window.addEventListener('resize', fixViewport);
+window.addEventListener('orientationchange', () => setTimeout(fixViewport, 300));
 
 // ---------- Service worker (se actualiza solo) ----------
 if ('serviceWorker' in navigator) {
