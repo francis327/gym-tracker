@@ -1,8 +1,8 @@
-const APP_VERSION = 'v2';
+const APP_VERSION = 'v4';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
-const defaults = { workouts: [], active: null, settings: { rest: 90, unit: 'kg' }, auth: null, pending: [] };
+const defaults = { workouts: [], active: null, settings: {}, auth: null, pending: [] };
 let state = load();
 function load() {
   try { return Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY)) || {}); }
@@ -16,7 +16,21 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const fmtDate = ts => new Date(ts).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' });
 const fmtDur = ms => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`; };
 const e1rm = (w, r) => (w && r) ? w * (1 + r / 30) : 0; // Epley
-const unit = () => state.settings.unit;
+const unit = () => 'kg';
+
+// Descanso según tipo de ejercicio: main/compuesto pesado 2 min, accesorio 90 s, músculo chico 60 s.
+const REST_OPTIONS = [60, 90, 120, 180];
+const SMALL = /curl|lateral|later|tr[ií]cep|tricep|extensi[oó]n|extension|pantorr|calf|calves|face pull|fly|apertura|aperturas|crunch|abs|abdom|plancha|plank|shrug|encogim|rear delt|posterior|kickback|pullover|wrist|antebrazo/i;
+const HEAVY = /sentadilla|squat|peso muerto|deadlift|press banca|bench press|press militar|overhead press|shoulder press|dominad|pull ?up|chin ?up|remo con barra|barbell row|hip thrust|prensa|leg press|press inclinado|incline/i;
+function defaultRest(name) {
+  for (let i = state.workouts.length - 1; i >= 0; i--) {
+    const ex = state.workouts[i].exercises.find(e => e.name.toLowerCase() === name.toLowerCase());
+    if (ex && ex.rest) return ex.rest;
+  }
+  if (SMALL.test(name)) return 60;
+  if (HEAVY.test(name)) return 120;
+  return 90;
+}
 
 const DEFAULT_EXERCISES = [
   'Press banca', 'Press inclinado mancuernas', 'Sentadilla', 'Peso muerto', 'Peso muerto rumano',
@@ -87,13 +101,14 @@ function renderWorkout() {
 function newExercise(name) {
   const prev = lastPerformance(name);
   const sets = prev ? prev.map(s => ({ w: s.w, r: s.r, done: false })) : [{ w: '', r: '', done: false }];
-  return { name, sets };
+  return { name, sets, rest: defaultRest(name) };
 }
 function exerciseCard(ex, i) {
   const prev = lastPerformance(ex.name) || [];
   return `<div class="card" data-ex="${i}">
     <div class="ex-head"><h2>${esc(ex.name)}</h2>
-      <button class="btn small danger" data-act="del-ex">✕</button></div>
+      <div class="row"><button class="btn small" data-act="rest">⏱ ${fmtRest(ex.rest || defaultRest(ex.name))}</button>
+      <button class="btn small danger" data-act="del-ex">✕</button></div></div>
     <table class="sets">
       <tr><th>#</th><th>Anterior</th><th>${unit()}</th><th>Reps</th><th></th></tr>
       ${ex.sets.map((s, j) => `<tr class="${s.done ? 'done' : ''}" data-set="${j}">
@@ -124,10 +139,13 @@ function bindExerciseInputs() {
       if (act === 'done') {
         const s = ex.sets[+btn.closest('tr').dataset.set];
         s.done = !s.done;
-        if (s.done) startTimer();
+        if (s.done) startTimer(ex.rest || defaultRest(ex.name));
       } else if (act === 'add-set') {
         const l = ex.sets[ex.sets.length - 1];
         ex.sets.push({ w: l ? l.w : '', r: l ? l.r : '', done: false });
+      } else if (act === 'rest') {
+        const cur = ex.rest || defaultRest(ex.name);
+        ex.rest = REST_OPTIONS[(REST_OPTIONS.indexOf(cur) + 1) % REST_OPTIONS.length];
       } else if (act === 'del-set') {
         if (ex.sets.length > 1) ex.sets.pop();
       } else if (act === 'del-ex') {
@@ -162,9 +180,14 @@ Sync.run();
 }
 function updateElapsed() {
   const el = $('#elapsed');
-  if (el && state.active) el.textContent = `${fmtDur(Date.now() - state.active.start)} · ${state.active.exercises.reduce((a, e) => a + e.sets.filter(s => s.done).length, 0)} series`;
+  if (!el || !state.active) return;
+  const sec = Math.floor((Date.now() - state.active.start) / 1000);
+  const clock = `${Math.floor(sec / 3600)}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  const ini = new Date(state.active.start).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+  const sets = state.active.exercises.reduce((a, e) => a + e.sets.filter(s => s.done).length, 0);
+  el.innerHTML = `<span class="clock">${clock}</span><br>Inicio ${ini} · ${sets} series`;
 }
-setInterval(updateElapsed, 30000);
+setInterval(updateElapsed, 1000);
 
 function pickExercise(cb) {
   const bg = document.createElement('div');
@@ -187,8 +210,9 @@ function pickExercise(cb) {
 
 // ---------- Timer de descanso ----------
 let timerEnd = 0, timerInt = null;
-function startTimer() {
-  timerEnd = Date.now() + state.settings.rest * 1000;
+const fmtRest = s => s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s / 60} min`;
+function startTimer(secs) {
+  timerEnd = Date.now() + secs * 1000;
   $('#timer').classList.remove('hidden', 'over');
   clearInterval(timerInt); timerInt = setInterval(tickTimer, 250); tickTimer();
 }
@@ -267,12 +291,6 @@ function chart(pts) {
 function renderSettings() {
   const v = $('#view');
   v.innerHTML = `
-    <div class="card">
-      <label class="muted">Descanso entre series (segundos)</label>
-      <input id="rest" inputmode="numeric" value="${state.settings.rest}">
-      <label class="muted" style="display:block;margin-top:12px">Unidad</label>
-      <select id="unit"><option ${unit() === 'kg' ? 'selected' : ''}>kg</option><option ${unit() === 'lb' ? 'selected' : ''}>lb</option></select>
-    </div>
     ${accountCard()}
     <div class="card">
       <h2>Respaldo manual</h2>
@@ -283,8 +301,6 @@ function renderSettings() {
     </div>
     <div class="card muted">Versión ${APP_VERSION} · ${state.workouts.length} entrenamientos</div>`;
   bindAccount();
-  $('#rest').onchange = e => { state.settings.rest = Math.max(5, +e.target.value || 90); save(); };
-  $('#unit').onchange = e => { state.settings.unit = e.target.value; save(); };
   $('#export').onclick = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
