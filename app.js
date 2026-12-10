@@ -1,4 +1,4 @@
-const APP_VERSION = 'v26';
+const APP_VERSION = 'v27';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
