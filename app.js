@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.5.0';
+const APP_VERSION = 'v0.5.1';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -45,8 +45,10 @@ const PICTOS = {
     <circle class="h" cx="7" cy="6.5" r="2.4"/>
     <path d="M8 9.5l1.5 10.5h6l6 0"/>
     <path d="M8.5 11.5l-3 4 6 0"/>
-    <path d="M22 15v8"/>
-    <path d="M11.5 15.5h13"/><path d="M24.5 12.5v6M26.5 13.5v4"/>`,
+    <path d="M21.5 15v8"/>
+    <path d="M27 2v25"/>
+    <path d="M11.5 15.5H25.5" opacity=".55"/><circle cx="27" cy="15.5" r="1.3"/>
+    <circle cx="27" cy="22.5" r="3.4"/>`,
   'Curl con barra': `
     <circle class="h" cx="14" cy="5" r="2.6"/>
     <path d="M14 8.5v10"/>
@@ -57,7 +59,7 @@ const PICTOS = {
     <path d="M6 4h20"/>
     <circle class="h" cx="12.2" cy="8.5" r="2.3"/>
     <path d="M15 4v15"/>
-    <path d="M15 19h6.5v7.5"/>`,
+    <path d="M15 19l4.2-7.3 1.3 8"/>`,
   'Curl martillo': `
     <circle class="h" cx="14" cy="5" r="2.6"/>
     <path d="M14 8.5v10"/>
@@ -71,34 +73,37 @@ const PICTOS = {
     <path d="M13.5 9.5L19 18H11l2 9H9"/>
     <path d="M4 27h24" opacity=".35"/>`,
   'Peso muerto rumano': `
-    <circle class="h" cx="7.5" cy="9" r="2.4"/>
-    <path d="M10.5 11L20 14.5l-2 6.5 1 6"/>
-    <path d="M11.5 11.5v7"/>
-    <circle cx="11.5" cy="21.2" r="2.6"/>
+    <circle class="h" cx="11.8" cy="10.6" r="2.4"/>
+    <path d="M14.8 12.4L24.5 14.5l-3 6 .5 6.5"/>
+    <path d="M16 12.7l2.3 5.6"/>
+    <circle cx="18.6" cy="20.8" r="2.6"/>
     <path d="M4 27h24" opacity=".35"/>`,
   'Curl femoral acostado': `
-    <path d="M3 20h19M5 20v7M20 20v7"/>
-    <circle class="h" cx="5.5" cy="16.3" r="2.4"/>
-    <path d="M9 17.5h14l-3.5-7"/>
-    <circle cx="18.5" cy="8.8" r="1.6"/>`,
+    <path d="M4 20h18M6 20v7M20 20v7"/>
+    <circle class="h" cx="6.5" cy="16.3" r="2.4"/>
+    <path d="M10 17.5h13l-3.5-7"/>
+    <circle cx="18.5" cy="8.8" r="1.6"/>
+    <path d="M10.5 17.5L4 22.5"/><path d="M2.5 20.5v5"/>`,
   'Extensión de cuádriceps': `
     <path d="M5 7l1.5 12.5h8M8 19.5V27M13 19.5V27"/>
     <circle class="h" cx="9.5" cy="6" r="2.4"/>
-    <path d="M10 9l1 9.5h6.5l7.5-2"/>
-    <circle cx="26" cy="17.6" r="1.6"/>`,
+    <path d="M10 9l1 9.5h6.5l5 5"/>
+    <circle cx="23.6" cy="25" r="1.6"/>`,
   'Pantorrillas sentado': `
     <path d="M3 19h9M5 19v8M10 19v8"/>
     <circle class="h" cx="7" cy="5.5" r="2.4"/>
     <path d="M7.5 8.5l1 9.5h8v6.5l3-1.5"/>
-    <path d="M12.5 15.5h9"/>
+    <path d="M12.5 15.5h10"/>
+    <circle cx="25.5" cy="15.5" r="3.2"/>
     <path d="M18.5 26h6" opacity=".55"/>`,
   'Crunch en polea': `
-    <path d="M6 26.5h7.5V19"/>
-    <path d="M13.5 19l8-2"/>
-    <circle class="h" cx="23.8" cy="19.6" r="2.4"/>
-    <path d="M17 18l4-0.5 1-2"/>
-    <path d="M22 15.5V4.5" opacity=".55"/><circle cx="22" cy="3" r="1.3"/>
-    <path d="M4 27h24" opacity=".35"/>`,
+    <path d="M5.5 26.5h9"/>
+    <path d="M14.5 26.5L8.5 21"/>
+    <path d="M8.5 21l4-7.5 6.5 3"/>
+    <circle class="h" cx="21.2" cy="19.2" r="2.3"/>
+    <path d="M19 16.5l1.5-2"/>
+    <path d="M20.5 14.5V4.5" opacity=".55"/><circle cx="20.5" cy="3" r="1.3"/>
+    <path d="M3 27h25" opacity=".35"/>`,
   // ---- Push
   'Press banca': `
     <path d="M4 20h18M6 20v7M20 20v7"/>
@@ -120,16 +125,16 @@ const PICTOS = {
     <path d="M16 17l-2 7M16 17l2 7"/>
     <path d="M7 13h7M18 13h7M8.5 13v14M23.5 13v14"/>`,
   'Elevaciones laterales': `
-    <circle class="h" cx="16" cy="5.5" r="2.4"/>
-    <path d="M6.5 10.5h19"/>
-    <path d="M5.5 8v5M7.5 8v5"/><path d="M24.5 8v5M26.5 8v5"/>
-    <path d="M16 8.5V18"/>
+    <circle class="h" cx="16" cy="5.2" r="2.4"/>
+    <path d="M6.5 10l7-1h5l7 1"/>
+    <circle cx="5" cy="10.2" r="1.7"/><circle cx="27" cy="10.2" r="1.7"/>
+    <path d="M16 9v9"/>
     <path d="M16 18l-2.5 9M16 18l2.5 9"/>`,
   'Extensión de tríceps con cuerda': `
     <circle class="h" cx="12" cy="5" r="2.6"/>
     <path d="M12 8.5v10"/>
-    <path d="M12 10l1.5 5.5 1.5 5.5"/>
-    <path d="M15 21L24 4.5" opacity=".55"/><circle cx="24.8" cy="3" r="1.3"/>
+    <path d="M12 10l0.8 5.5 4.2-3.5"/>
+    <path d="M17 12L24 4.5" opacity=".55"/><circle cx="24.8" cy="3" r="1.3"/>
     <path d="M12 18.5l-2.5 8.5M12 18.5l2.5 8.5"/>`,
 };
 const picto = name => PICTOS[name] ? `<span class="picto"><svg viewBox="0 0 32 32" aria-hidden="true">${PICTOS[name]}</svg></span>` : '';
