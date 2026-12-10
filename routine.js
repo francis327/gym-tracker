@@ -19,7 +19,7 @@ const ROUTINE = {
         { name: 'Dominadas', main: true, rest: 120, note: 'Estrictas, brazos estirados abajo. Lo que falte, con banda.',
           plan: wk => { const t = wk === 12 ? 30 : 17 + wk; return { target: `Total ${t} reps en 5 series`, sets: spread(t, 5).map(r => ({ w: 0, r })) }; } },
         { name: 'Remo unilateral con mancuerna', sets: 3, reps: [8, 12], rest: 90, start: 25 },
-        { name: 'Remo sentado en máquina de cables', alts: ['Remo sentado en máquina de cables', 'Remo sentado en rack'], sets: 3, reps: [10, 12], rest: 90, start: 40 },
+        { name: 'Remo sentado en máquina de cables', alts: ['Remo sentado en máquina de cables', 'Remo sentado en rack'], starts: { 'Remo sentado en máquina de cables': 60, 'Remo sentado en rack': 40 }, sets: 3, reps: [10, 12], rest: 90, start: 60 },
         { name: 'Curl con barra', sets: 3, reps: [8, 10], rest: 60, start: 25, superset: 'A1 · superserie con elevación de rodillas' },
         { name: 'Elevación de rodillas colgado', sets: 3, reps: [8, 12], rest: 60, start: 0, superset: 'A2' },
         { name: 'Curl martillo', sets: 2, reps: [10, 12], rest: 60, start: 10 },
@@ -111,8 +111,9 @@ function buildRoutineExercises(dayId) {
     if (prev && prev.length) {
       sets = Array.from({ length: def.sets }, (_, i) => { const p = prev[i] || prev[prev.length - 1]; return { w: p.w, r: p.r, done: false }; });
     } else {
-      sets = Array.from({ length: def.sets }, () => ({ w: def.start, r: lo, done: false }));
+      const w0 = def.starts && def.starts[name] != null ? def.starts[name] : def.start;
+      sets = Array.from({ length: def.sets }, () => ({ w: w0, r: lo, done: false }));
     }
-    return { name, rest: def.rest, target, info, sets, ...(def.alts ? { alts: def.alts } : {}) };
+    return { name, rest: def.rest, target, info, sets, ...(def.alts ? { alts: def.alts } : {}), ...(def.starts ? { starts: def.starts } : {}) };
   });
 }

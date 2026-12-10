@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.1.0';
+const APP_VERSION = 'v0.2.0';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -232,6 +232,7 @@ function bindExerciseInputs() {
         expandedDone.delete(ex.name);
         const s = ex.sets[+btn.closest('tr').dataset.set];
         s.done = !s.done;
+        if (s.done) s.t = Date.now(); else delete s.t;   // hora en que se marcó la serie: sirve para medir descansos reales
         if (s.done) startTimer(ex.rest || defaultRest(ex.name));
       } else if (act === 'opts') {
         openOpts.has(ex.name) ? openOpts.delete(ex.name) : openOpts.add(ex.name);
@@ -243,6 +244,7 @@ function bindExerciseInputs() {
         ex.name = nextAlt(ex);
         const prev = lastPerformance(ex.name);
         if (prev) ex.sets.forEach((s, j) => { if (!s.done) { const p = prev[j] || prev[prev.length - 1]; s.w = p.w; s.r = p.r; } });
+        else if (ex.starts && ex.starts[ex.name] != null) ex.sets.forEach(s => { if (!s.done) s.w = ex.starts[ex.name]; });
       } else if (act === 'rest') {
         const cur = ex.rest || defaultRest(ex.name);
         ex.rest = REST_OPTIONS[(REST_OPTIONS.indexOf(cur) + 1) % REST_OPTIONS.length];
