@@ -1,11 +1,13 @@
 #!/bin/bash
-# Publica una versión nueva: ./publish.sh <número> "mensaje"
+# Publica una versión nueva: ./publish.sh <versión> "mensaje"   (ej: ./publish.sh 0.1.1 "arreglo X")
+# Versionamiento 0.MENOR.PARCHE: parche = arreglo o ajuste chico; menor = funcionalidad nueva; 1.0.0 = primer lanzamiento grande.
 # Cambia la versión en los 3 archivos, valida que nada quede vacío o roto, y recién ahí hace push.
 set -euo pipefail
 cd "$(dirname "$0")"
 V="$1"; MSG="$2"
+[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "ABORTADO: la versión debe ser tipo 0.1.1"; exit 1; }
 sed -i '' -E "s/const APP_VERSION = '[^']*';/const APP_VERSION = 'v$V';/" app.js
-sed -i '' -E "s/\?v=[0-9a-z]+/?v=$V/g" index.html
+sed -i '' -E "s/\?v=[0-9a-z.]+/?v=$V/g" index.html
 sed -i '' -E "s/const CACHE = '[^']*';/const CACHE = 'gym-v$V';/" sw.js
 printf '{"v":"%s"}\n' "$V" > version.json
 for f in index.html style.css app.js sync.js routine.js sw.js manifest.webmanifest; do
