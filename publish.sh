@@ -18,7 +18,7 @@ grep -q "APP_VERSION = 'v$V'" app.js && [ "$(grep -c "?v=$V" index.html)" -eq 4 
 git add -A
 git commit -qm "v$V: $MSG
 
-Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push -q
 echo "Publicado v$V ($(git log --oneline -1 | cut -c1-7)). Esperando a GitHub Pages…"
 for i in $(seq 1 30); do

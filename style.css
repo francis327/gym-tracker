@@ -132,3 +132,13 @@ nav button span .ic { width: 24px; height: 24px; display: block; margin: 0 auto 
 .week-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .week-row .week-dots { margin: 0; gap: 6px; }
 .week-row .week-dots span { width: 30px; height: 8px; }
+/* Pictogramas por ejercicio */
+.picto { width: 32px; height: 32px; flex-shrink: 0; color: var(--muted); display: inline-block; }
+.picto svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.picto .h { fill: currentColor; stroke: none; }
+.pic-row { display: flex !important; gap: 12px; align-items: flex-start; }
+.pic-row .picto { margin-top: 2px; }
+.pic-body { flex: 1; min-width: 0; }
+.pic-title { display: flex; align-items: center; gap: 10px; }
+.pic-title.small { display: flex; margin-bottom: 4px; }
+.pic-title.small .picto { width: 24px; height: 24px; }

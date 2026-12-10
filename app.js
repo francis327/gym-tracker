@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.4.0';
+const APP_VERSION = 'v0.5.0';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -16,6 +16,123 @@ const ICONS = {
   done: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+// Pictogramas por ejercicio: figura de palitos en grilla 32×32.
+// Cabeza = círculo relleno (clase h); discos de barra = círculo vacío; mancuerna = barra corta con topes.
+const PICTOS = {
+  // ---- Pull
+  'Dominadas': `
+    <path d="M4 4h24"/>
+    <circle class="h" cx="16" cy="9" r="2.3"/>
+    <path d="M9.5 4l4.5 8.5h4l4.5-8.5"/>
+    <path d="M16 12.5v8"/>
+    <path d="M16 20.5l-2 6.5M16 20.5l2 6.5"/>`,
+  'Remo unilateral con mancuerna': `
+    <path d="M2 17h7M3.5 17v10M7.5 17v10"/>
+    <circle class="h" cx="9" cy="7.5" r="2.4"/>
+    <path d="M12 10l8 6"/>
+    <path d="M12 10l-5.5 7"/>
+    <path d="M14 11.5v8"/><path d="M11.5 19.5h5M11.5 18.5v2M16.5 18.5v2"/>
+    <path d="M20 16l-2 11M20 16l4.5 11"/>`,
+  'Remo sentado en máquina de cables': `
+    <path d="M3 21h9M5 21v6M10 21v6"/>
+    <circle class="h" cx="7" cy="6.5" r="2.4"/>
+    <path d="M8 9.5l1.5 10.5h6l6 0"/>
+    <path d="M8.5 11.5l-3 4 6 0"/>
+    <path d="M22 15v8"/>
+    <path d="M11.5 15.5H26" opacity=".55"/><circle cx="27" cy="15.5" r="1.3"/>`,
+  'Remo sentado en rack': `
+    <path d="M3 21h9M5 21v6M10 21v6"/>
+    <circle class="h" cx="7" cy="6.5" r="2.4"/>
+    <path d="M8 9.5l1.5 10.5h6l6 0"/>
+    <path d="M8.5 11.5l-3 4 6 0"/>
+    <path d="M22 15v8"/>
+    <path d="M11.5 15.5h13"/><path d="M24.5 12.5v6M26.5 13.5v4"/>`,
+  'Curl con barra': `
+    <circle class="h" cx="14" cy="5" r="2.6"/>
+    <path d="M14 8.5v10"/>
+    <path d="M14 10l0.5 6 5.5-3.5"/>
+    <circle cx="21.5" cy="11.5" r="2.2"/>
+    <path d="M14 18.5l-2.5 8.5M14 18.5l2.5 8.5"/>`,
+  'Elevación de rodillas colgado': `
+    <path d="M6 4h20"/>
+    <circle class="h" cx="12.2" cy="8.5" r="2.3"/>
+    <path d="M15 4v15"/>
+    <path d="M15 19h6.5v7.5"/>`,
+  'Curl martillo': `
+    <circle class="h" cx="14" cy="5" r="2.6"/>
+    <path d="M14 8.5v10"/>
+    <path d="M14 10l0.5 6 5.5-3.5"/>
+    <path d="M20.5 9.5v6M19.2 9.5h2.6M19.2 15.5h2.6"/>
+    <path d="M14 18.5l-2.5 8.5M14 18.5l2.5 8.5"/>`,
+  // ---- Legs
+  'Sentadilla': `
+    <circle class="h" cx="11.5" cy="5.5" r="2.6"/>
+    <circle cx="16.5" cy="8.5" r="2.6"/>
+    <path d="M13.5 9.5L19 18H11l2 9H9"/>
+    <path d="M4 27h24" opacity=".35"/>`,
+  'Peso muerto rumano': `
+    <circle class="h" cx="7.5" cy="9" r="2.4"/>
+    <path d="M10.5 11L20 14.5l-2 6.5 1 6"/>
+    <path d="M11.5 11.5v7"/>
+    <circle cx="11.5" cy="21.2" r="2.6"/>
+    <path d="M4 27h24" opacity=".35"/>`,
+  'Curl femoral acostado': `
+    <path d="M3 20h19M5 20v7M20 20v7"/>
+    <circle class="h" cx="5.5" cy="16.3" r="2.4"/>
+    <path d="M9 17.5h14l-3.5-7"/>
+    <circle cx="18.5" cy="8.8" r="1.6"/>`,
+  'Extensión de cuádriceps': `
+    <path d="M5 7l1.5 12.5h8M8 19.5V27M13 19.5V27"/>
+    <circle class="h" cx="9.5" cy="6" r="2.4"/>
+    <path d="M10 9l1 9.5h6.5l7.5-2"/>
+    <circle cx="26" cy="17.6" r="1.6"/>`,
+  'Pantorrillas sentado': `
+    <path d="M3 19h9M5 19v8M10 19v8"/>
+    <circle class="h" cx="7" cy="5.5" r="2.4"/>
+    <path d="M7.5 8.5l1 9.5h8v6.5l3-1.5"/>
+    <path d="M12.5 15.5h9"/>
+    <path d="M18.5 26h6" opacity=".55"/>`,
+  'Crunch en polea': `
+    <path d="M6 26.5h7.5V19"/>
+    <path d="M13.5 19l8-2"/>
+    <circle class="h" cx="23.8" cy="19.6" r="2.4"/>
+    <path d="M17 18l4-0.5 1-2"/>
+    <path d="M22 15.5V4.5" opacity=".55"/><circle cx="22" cy="3" r="1.3"/>
+    <path d="M4 27h24" opacity=".35"/>`,
+  // ---- Push
+  'Press banca': `
+    <path d="M4 20h18M6 20v7M20 20v7"/>
+    <circle class="h" cx="6" cy="16.3" r="2.4"/>
+    <path d="M9 17.5h10.5H25V27"/>
+    <path d="M11.5 17.5V9.5"/>
+    <circle cx="11.5" cy="7" r="2.6"/>`,
+  'Press militar con mancuernas': `
+    <circle class="h" cx="16" cy="8" r="2.4"/>
+    <path d="M10 5.5l1 6h10l1-6"/>
+    <path d="M7.5 4.5h5M7.5 3.5v2M12.5 3.5v2M19.5 4.5h5M19.5 3.5v2M24.5 3.5v2"/>
+    <path d="M16 11.5v8.5"/>
+    <path d="M10 20h12"/>
+    <path d="M12.5 20v7M19.5 20v7"/>`,
+  'Fondos': `
+    <circle class="h" cx="16" cy="4.8" r="2.3"/>
+    <path d="M11 13l2-5.5h6l2 5.5"/>
+    <path d="M16 7.5v9.5"/>
+    <path d="M16 17l-2 7M16 17l2 7"/>
+    <path d="M7 13h7M18 13h7M8.5 13v14M23.5 13v14"/>`,
+  'Elevaciones laterales': `
+    <circle class="h" cx="16" cy="5.5" r="2.4"/>
+    <path d="M6.5 10.5h19"/>
+    <path d="M5.5 8v5M7.5 8v5"/><path d="M24.5 8v5M26.5 8v5"/>
+    <path d="M16 8.5V18"/>
+    <path d="M16 18l-2.5 9M16 18l2.5 9"/>`,
+  'Extensión de tríceps con cuerda': `
+    <circle class="h" cx="12" cy="5" r="2.6"/>
+    <path d="M12 8.5v10"/>
+    <path d="M12 10l1.5 5.5 1.5 5.5"/>
+    <path d="M15 21L24 4.5" opacity=".55"/><circle cx="24.8" cy="3" r="1.3"/>
+    <path d="M12 18.5l-2.5 8.5M12 18.5l2.5 8.5"/>`,
+};
+const picto = name => PICTOS[name] ? `<span class="picto"><svg viewBox="0 0 32 32" aria-hidden="true">${PICTOS[name]}</svg></span>` : '';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -191,7 +308,7 @@ function exerciseCard(ex, i) {
   }
   const prev = lastPerformance(ex.name) || [];
   return `<div class="card" data-ex="${i}">
-    <div class="ex-head"><h2>${ex.main ? ic('star') + ' ' : ''}${esc(ex.name)}</h2>
+    <div class="ex-head"><h2 class="pic-title">${picto(ex.name)}<span>${ex.main ? ic('star') + ' ' : ''}${esc(ex.name)}</span></h2>
       <div class="row"><button class="btn small" data-act="rest">${ic('timer')} ${fmtRest(ex.rest || defaultRest(ex.name))}</button></div></div>
     ${ex.target ? `<div class="target">Objetivo: ${esc(ex.target)}</div>` : ''}
     ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
@@ -356,13 +473,13 @@ function renderStart(v) {
       <div class="week-row"><div class="week-dots">${Array.from({ length: Math.max(goal, n) }, (_, i) => `<span class="${i < n ? 'on' : ''}"></span>`).join('')}</div><span class="muted">${n} de ${goal} esta semana</span></div>
     </div>
     <div class="card">
-      ${exs.map(ex => `<div class="list-item" style="display:block">
+      ${exs.map(ex => `<div class="list-item pic-row">${picto(ex.name)}<div class="pic-body">
         <div class="row between"><b>${ex.main ? ic('star') + ' ' : ''}${esc(ex.name)}</b><span class="muted">${ic('timer')} ${fmtRest(ex.rest)}</span></div>
         <div class="target">${esc(ex.target)}</div>
         <div class="muted">${ex.sets.map(s => `${s.w ? s.w + ' kg × ' : ''}${s.r}`).join(' · ')}${ex.sets.some(s => s.w) && weightNote(ex.name) ? ` (kg ${weightNote(ex.name)})` : ''}</div>
         ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
         ${ex.alts ? `<div class="muted">${ic('swap')} Alternativa: ${esc(nextAlt(ex))}</div>` : ''}
-      </div>`).join('')}
+      </div></div>`).join('')}
     </div>
     <button class="btn block" id="back">Elegir otro día</button>`;
   $('#begin').onclick = () => { startStage = null; startRoutine(dayId); };
@@ -467,7 +584,7 @@ function renderHistory() {
         <span class="muted">${ic(open ? 'up' : 'down')}</span>
       </div>
       ${open ? `<div class="muted" style="margin-top:10px">${Math.round(vol).toLocaleString('es')} ${unit()} volumen</div>
-      ${w.exercises.map(e => `<div style="margin-top:8px"><b>${esc(e.name)}</b><br>${e.sets.map(s => `<span class="pill">${s.w}${unit()} × ${s.r}</span>`).join('')}${e.comment ? `<div class="muted">${ic('comment')} ${esc(e.comment)}</div>` : ''}</div>`).join('')}
+      ${w.exercises.map(e => `<div style="margin-top:8px"><b class="pic-title small">${picto(e.name)}<span>${esc(e.name)}</span></b>${e.sets.map(s => `<span class="pill">${s.w}${unit()} × ${s.r}</span>`).join('')}${e.comment ? `<div class="muted">${ic('comment')} ${esc(e.comment)}</div>` : ''}</div>`).join('')}
       <div style="margin-top:14px;text-align:right"><button class="btn small danger" data-del="${w.id}">Borrar entrenamiento</button></div>` : ''}
     </div>`;
   }).join('');
