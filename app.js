@@ -1,4 +1,4 @@
-const APP_VERSION = 'v24';
+const APP_VERSION = 'v25';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -150,7 +150,10 @@ function exerciseCard(ex, i) {
     ${ex.comment && !openOpts.has(ex.name) ? `<div class="muted" style="margin-top:8px">💬 ${esc(ex.comment)}</div>` : ''}
     <button class="btn small opts" data-act="opts">${openOpts.has(ex.name) ? 'Cerrar opciones' : '⋯ Opciones'}</button>
     ${openOpts.has(ex.name) ? `<div class="opts-panel">
-      <input class="note" data-note maxlength="300" placeholder="Comentario…" value="${esc(ex.comment || '')}">
+      <div class="row" style="margin-top:8px">
+        <input class="note" data-note maxlength="300" placeholder="Comentario…" value="${esc(ex.comment || '')}" style="margin-top:0;flex:1">
+        <button class="btn small ${ex.comment ? 'primary' : ''}" data-save-note style="white-space:nowrap">${ex.comment ? '✓ Guardado' : 'Guardar'}</button>
+      </div>
       <div class="row" style="margin-top:8px">
         <button class="btn small" data-act="add-set">+ Serie</button>
         <button class="btn small" data-act="del-set">− Serie</button>
@@ -163,7 +166,12 @@ function bindExerciseInputs() {
   document.querySelectorAll('[data-ex]').forEach(card => {
     const ex = w.exercises[+card.dataset.ex];
     const note = card.querySelector('[data-note]');
-    if (note) note.oninput = () => { ex.comment = note.value; save(); };
+    if (note) {
+      const saveBtn = card.querySelector('[data-save-note]');
+      const mark = saved => { saveBtn.textContent = saved ? '✓ Guardado' : 'Guardar'; saveBtn.classList.toggle('primary', saved); };
+      note.oninput = () => { ex.comment = note.value; save(); mark(false); };   // se guarda mientras escribes; el botón lo confirma
+      saveBtn.onclick = () => { ex.comment = note.value.trim(); note.value = ex.comment; save(); mark(true); note.blur(); };
+    }
     card.querySelectorAll('tr input').forEach(inp => {
       // Al tocar, se selecciona el número completo: lo que escribas lo reemplaza en vez de sumarse.
       inp.onfocus = () => setTimeout(() => { try { inp.setSelectionRange(0, inp.value.length); } catch { inp.select(); } }, 0);
