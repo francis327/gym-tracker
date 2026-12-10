@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.5.2';
+const APP_VERSION = 'v0.5.3';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -98,10 +98,10 @@ const PICTOS = {
     <path d="M18.5 26h6" opacity=".55"/>`,
   'Crunch en polea': `
     <path d="M5.5 26.5H14l-3.5-6.5"/>
-    <path d="M10.5 20Q12.5 10.5 19.5 14.5"/>
-    <circle class="h" cx="20.8" cy="17.8" r="2.3"/>
-    <path d="M19.5 14.5l3.3.8"/>
-    <path d="M22.8 15.3L26 4.3" opacity=".55"/><circle cx="26.3" cy="3" r="1.3"/>
+    <path d="M10.5 20L19 19.5"/>
+    <circle class="h" cx="21.5" cy="20.8" r="2.3"/>
+    <path d="M18 19.5l2.8-2.8"/>
+    <path d="M20.8 16.7L26 4.3" opacity=".55"/><circle cx="26.3" cy="3" r="1.3"/>
     <path d="M3 27h25" opacity=".35"/>`,
   // ---- Push
   'Press banca': `
