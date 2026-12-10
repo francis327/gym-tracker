@@ -1,4 +1,4 @@
-const APP_VERSION = 'v25';
+const APP_VERSION = 'v26';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -129,11 +129,23 @@ function newExercise(name) {
   return { name, sets, rest: defaultRest(name) };
 }
 const openOpts = new Set(); // ejercicios con el panel de opciones abierto (solo en pantalla, no se guarda)
+const expandedDone = new Set(); // ejercicios terminados que reabriste (solo en pantalla)
+function setsSummary(sets) {
+  const same = sets.every(s => s.w === sets[0].w);
+  if (same) return `${sets[0].w ? sets[0].w + ' kg × ' : ''}${sets.map(s => s.r).join('-')}`;
+  return sets.map(s => `${s.w}×${s.r}`).join(' · ');
+}
 function exerciseCard(ex, i) {
+  const allDone = ex.sets.length > 0 && ex.sets.every(s => s.done);
+  if (allDone && !expandedDone.has(ex.name)) {
+    // Ejercicio terminado: una sola línea. Tocarla lo vuelve a abrir.
+    return `<div class="card done-line" data-ex="${i}" data-collapsed>
+      <span class="done-name">✓ ${esc(ex.name)}</span><span class="muted done-sum">${esc(setsSummary(ex.sets))}</span></div>`;
+  }
   const prev = lastPerformance(ex.name) || [];
   return `<div class="card" data-ex="${i}">
     <div class="ex-head"><h2>${ex.main ? '★ ' : ''}${esc(ex.name)}</h2>
-      <div class="row"><button class="btn small" data-act="rest">⏱ ${fmtRest(ex.rest || defaultRest(ex.name))}</button></div></div>
+      <div class="row">${allDone ? '<button class="btn small" data-act="collapse">▴ Minimizar</button>' : ''}<button class="btn small" data-act="rest">⏱ ${fmtRest(ex.rest || defaultRest(ex.name))}</button></div></div>
     ${ex.target ? `<div class="target">Objetivo: ${esc(ex.target)}</div>` : ''}
     ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
     ${ex.alts ? `<button class="btn small" data-act="swap" style="margin-top:8px">⇄ Cambiar a: ${esc(nextAlt(ex))}</button>` : ''}
@@ -165,6 +177,7 @@ function bindExerciseInputs() {
   const w = state.active;
   document.querySelectorAll('[data-ex]').forEach(card => {
     const ex = w.exercises[+card.dataset.ex];
+    if (card.hasAttribute('data-collapsed')) { card.onclick = () => { expandedDone.add(ex.name); render(); }; return; }
     const note = card.querySelector('[data-note]');
     if (note) {
       const saveBtn = card.querySelector('[data-save-note]');
@@ -183,7 +196,9 @@ function bindExerciseInputs() {
     });
     card.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => {
       const act = btn.dataset.act;
+      if (act === 'collapse') { expandedDone.delete(ex.name); render(); return; }
       if (act === 'done') {
+        expandedDone.delete(ex.name);
         const s = ex.sets[+btn.closest('tr').dataset.set];
         s.done = !s.done;
         if (s.done) startTimer(ex.rest || defaultRest(ex.name));

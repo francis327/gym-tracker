@@ -98,3 +98,6 @@ button.opts { margin-top: 10px; color: var(--muted); }
 .ex-head h2 { min-width: 0; }
 .ex-head .row { flex-shrink: 0; }
 .ex-head [data-act=rest] { white-space: nowrap; min-width: 84px; text-align: center; }
+.done-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+.done-name { color: var(--accent); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.done-sum { white-space: nowrap; flex-shrink: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
