@@ -1,4 +1,4 @@
-const APP_VERSION = 'v27';
+const APP_VERSION = 'v28';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -106,7 +106,7 @@ function renderWorkout() {
       <div><h2>${esc(w.name || 'Entrenamiento')}</h2><div class="muted" id="elapsed"></div></div>
       <button class="btn primary small" id="finish">Terminar</button>
     </div>
-    ${w.exercises.map((ex, i) => exerciseCard(ex, i)).join('')}
+    ${exercisesHtml(w)}
     <button class="btn block" id="add-ex">+ Agregar ejercicio</button>
     <button class="btn danger block" id="discard" style="margin-top:8px">Descartar entrenamiento</button>`;
   updateElapsed();
@@ -114,6 +114,29 @@ function renderWorkout() {
   $('#add-ex').onclick = () => pickExercise(name => { w.exercises.push(newExercise(name)); save(); render(); });
   $('#discard').onclick = () => { if (confirm('¿Descartar este entrenamiento?')) discardActive(); };
   bindExerciseInputs();
+  const tog = $('#stack-toggle');
+  if (tog) tog.onclick = () => {
+    stackOpen = !stackOpen;
+    if (!stackOpen) w.exercises.filter(isDone).forEach(ex => expandedDone.delete(ex.name));   // cerrar el stack cierra todo lo que abriste
+    render();
+  };
+}
+// Ejercicios completados: van arriba. Con 2 o más se apilan en una sola fila (stack) que se abre al tocarla.
+let stackOpen = false;
+const isDone = ex => ex.sets.length > 0 && ex.sets.every(s => s.done);
+function exercisesHtml(w) {
+  const idx = w.exercises.map((_, i) => i);
+  const done = idx.filter(i => isDone(w.exercises[i])), pending = idx.filter(i => !isDone(w.exercises[i]));
+  const cards = list => list.map(i => exerciseCard(w.exercises[i], i)).join('');
+  let top = '';
+  if (done.length === 1) top = cards(done);
+  else if (done.length > 1) {
+    const nSets = done.reduce((a, i) => a + w.exercises[i].sets.length, 0);
+    top = stackOpen
+      ? `<div class="stack-open"><div class="stack-head" id="stack-toggle"><span class="done-name">✓ ${done.length} ejercicios completados</span><span class="muted">▴ Cerrar</span></div>${cards(done)}</div>`
+      : `<div class="card done-line stack" id="stack-toggle"><span class="done-name">✓ ${done.length} ejercicios completados</span><span class="muted done-sum">${nSets} series ▾</span></div>`;
+  }
+  return top + cards(pending);
 }
 const nextAlt = ex => ex.alts[(ex.alts.indexOf(ex.name) + 1) % ex.alts.length];
 function lastComment(name) {
@@ -145,7 +168,7 @@ function exerciseCard(ex, i) {
   const prev = lastPerformance(ex.name) || [];
   return `<div class="card" data-ex="${i}">
     <div class="ex-head"><h2>${ex.main ? '★ ' : ''}${esc(ex.name)}</h2>
-      <div class="row">${allDone ? '<button class="btn small" data-act="collapse">▴ Minimizar</button>' : ''}<button class="btn small" data-act="rest">⏱ ${fmtRest(ex.rest || defaultRest(ex.name))}</button></div></div>
+      <div class="row"><button class="btn small" data-act="rest">⏱ ${fmtRest(ex.rest || defaultRest(ex.name))}</button></div></div>
     ${ex.target ? `<div class="target">Objetivo: ${esc(ex.target)}</div>` : ''}
     ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
     ${ex.alts ? `<button class="btn small" data-act="swap" style="margin-top:8px">⇄ Cambiar a: ${esc(nextAlt(ex))}</button>` : ''}
@@ -161,6 +184,7 @@ function exerciseCard(ex, i) {
     ${lastComment(ex.name) ? `<div class="muted" style="margin-top:8px">💬 Última vez: ${esc(lastComment(ex.name))}</div>` : ''}
     ${ex.comment && !openOpts.has(ex.name) ? `<div class="muted" style="margin-top:8px">💬 ${esc(ex.comment)}</div>` : ''}
     <button class="btn small opts" data-act="opts">${openOpts.has(ex.name) ? 'Cerrar opciones' : '⋯ Opciones'}</button>
+    ${allDone ? '<button class="btn small opts" data-act="collapse" style="margin-left:8px">▴ Minimizar</button>' : ''}
     ${openOpts.has(ex.name) ? `<div class="opts-panel">
       <div class="row" style="margin-top:8px">
         <input class="note" data-note maxlength="300" placeholder="Comentario…" value="${esc(ex.comment || '')}" style="margin-top:0;flex:1">

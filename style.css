@@ -101,3 +101,9 @@ button.opts { margin-top: 10px; color: var(--muted); }
 .done-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
 .done-name { color: var(--accent); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .done-sum { white-space: nowrap; flex-shrink: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+/* Stack de ejercicios completados */
+.stack { margin-bottom: 22px; box-shadow: 0 7px 0 -3px #1f232c, 0 14px 0 -6px #191c23; }
+.stack-open { border: 1px solid #2a2f3a; border-radius: var(--radius); padding: 10px 10px 0; margin-bottom: 12px; }
+.stack-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 12px; }
+.stack-open .card { background: var(--card2); }
+.stack-open .card input { background: #2b303b; }
