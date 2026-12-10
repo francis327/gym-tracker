@@ -1,4 +1,4 @@
-const APP_VERSION = 'v19';
+const APP_VERSION = 'v20';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -160,6 +160,8 @@ function bindExerciseInputs() {
     const note = card.querySelector('[data-note]');
     if (note) note.oninput = () => { ex.comment = note.value; save(); };
     card.querySelectorAll('tr input').forEach(inp => {
+      // Al tocar, se selecciona el número completo: lo que escribas lo reemplaza en vez de sumarse.
+      inp.onfocus = () => setTimeout(() => { try { inp.setSelectionRange(0, inp.value.length); } catch { inp.select(); } }, 0);
       inp.oninput = () => {
         const s = ex.sets[+inp.closest('tr').dataset.set];
         s[inp.dataset.f] = inp.value === '' ? '' : Number(inp.value.replace(',', '.'));
