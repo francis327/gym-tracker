@@ -118,3 +118,5 @@ button.opts { margin-top: 10px; color: var(--muted); }
 .done-stats b { display: block; font-size: 20px; }
 .done-stats span { color: var(--muted); font-size: 13px; }
 .done-card .btn.block { margin-top: 16px; }
+.hist-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.hist-head h2 { margin: 0 0 2px; }

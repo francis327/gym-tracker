@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.2.0';
+const APP_VERSION = 'v0.3.0';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -437,18 +437,30 @@ $('#timer-minus').onclick = () => { timerEnd -= 15000; state.timerEnd = timerEnd
 $('#timer-stop').onclick = stopTimer;
 
 // ---------- Historial ----------
+const openHist = new Set(); // entrenamientos abiertos en el historial (solo en pantalla)
 function renderHistory() {
   const v = $('#view');
   if (!state.workouts.length) { v.innerHTML = '<div class="card muted">Todavía no hay entrenamientos guardados.</div>'; return; }
   v.innerHTML = [...state.workouts].reverse().map(w => {
     const vol = w.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b + (s.w || 0) * (s.r || 0), 0), 0);
-    return `<div class="card">
-      <div class="row between"><h2>${fmtDate(w.start)}</h2>
-        <button class="btn small danger" data-del="${w.id}">Borrar</button></div>
-      <div class="muted">${w.end ? fmtDur(w.end - w.start) + ' · ' : ''}${Math.round(vol).toLocaleString('es')} ${unit()} volumen</div>
+    const nSets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
+    const open = openHist.has(w.id);
+    return `<div class="card hist">
+      <div class="hist-head" data-hist="${w.id}">
+        <div style="min-width:0"><h2>${esc(w.name || 'Entrenamiento')}</h2>
+          <div class="muted">${fmtDate(w.start)}${w.end ? ' · ' + fmtDur(w.end - w.start) : ''} · ${nSets} series</div></div>
+        <span class="muted">${open ? '▴' : '▾'}</span>
+      </div>
+      ${open ? `<div class="muted" style="margin-top:10px">${Math.round(vol).toLocaleString('es')} ${unit()} volumen</div>
       ${w.exercises.map(e => `<div style="margin-top:8px"><b>${esc(e.name)}</b><br>${e.sets.map(s => `<span class="pill">${s.w}${unit()} × ${s.r}</span>`).join('')}${e.comment ? `<div class="muted">💬 ${esc(e.comment)}</div>` : ''}</div>`).join('')}
+      <div style="margin-top:14px;text-align:right"><button class="btn small danger" data-del="${w.id}">Borrar entrenamiento</button></div>` : ''}
     </div>`;
   }).join('');
+  v.querySelectorAll('[data-hist]').forEach(h => h.onclick = () => {
+    const id = h.dataset.hist;
+    openHist.has(id) ? openHist.delete(id) : openHist.add(id);
+    render();
+  });
   v.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     if (!confirm('¿Borrar este entrenamiento?')) return;
     state.workouts = state.workouts.filter(w => w.id !== b.dataset.del); save();
