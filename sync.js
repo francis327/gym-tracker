@@ -102,7 +102,9 @@ const Sync = {
       // Recuperación: si el teléfono no tiene entrenamiento en curso pero la nube sí tiene un borrador, se restaura.
       const draft = rows.filter(r => r.in_progress && !pend.has(r.id)).pop();
       let restored = false;
-      if (!state.active && draft) { const d = this.fromRow(draft); d.end = null; state.active = d; restored = true; }
+      const emptyDraft = draft && !(draft.exercises || []).length && draft.id !== activeId;
+      if (emptyDraft) this.queue('delete', draft.id);   // un borrador sin ejercicios no se restaura: se borra
+      else if (!state.active && draft) { const d = this.fromRow(draft); d.end = null; state.active = d; restored = true; }
       save();
       this.set('ok');
       if (restored && typeof render === 'function') render();

@@ -1,4 +1,4 @@
-const APP_VERSION = 'v17';
+const APP_VERSION = 'v18';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -522,6 +522,12 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// Un entrenamiento sin ejercicios que lleva más de 30 min abierto es un resto de prueba: se descarta solo.
+if (state.active && !state.active.exercises.length && Date.now() - state.active.start > 30 * 60000) {
+  const ghost = state.active.id;
+  state.active = null; state.timerEnd = null;
+  Sync.queue('delete', ghost);
+}
 render();
 Sync.run();
 scheduleBackup();
