@@ -1,4 +1,4 @@
-const APP_VERSION = 'v23';
+const APP_VERSION = 'v24';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -133,8 +133,7 @@ function exerciseCard(ex, i) {
   const prev = lastPerformance(ex.name) || [];
   return `<div class="card" data-ex="${i}">
     <div class="ex-head"><h2>${ex.main ? '★ ' : ''}${esc(ex.name)}</h2>
-      <div class="row"><button class="btn small" data-act="rest">⏱ ${fmtRest(ex.rest || defaultRest(ex.name))}</button>
-      <button class="btn small danger" data-act="del-ex">✕</button></div></div>
+      <div class="row"><button class="btn small" data-act="rest">⏱ ${fmtRest(ex.rest || defaultRest(ex.name))}</button></div></div>
     ${ex.target ? `<div class="target">Objetivo: ${esc(ex.target)}</div>` : ''}
     ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
     ${ex.alts ? `<button class="btn small" data-act="swap" style="margin-top:8px">⇄ Cambiar a: ${esc(nextAlt(ex))}</button>` : ''}
@@ -155,6 +154,7 @@ function exerciseCard(ex, i) {
       <div class="row" style="margin-top:8px">
         <button class="btn small" data-act="add-set">+ Serie</button>
         <button class="btn small" data-act="del-set">− Serie</button>
+        <button class="btn small danger" data-act="del-ex" style="margin-left:auto">Quitar ejercicio</button>
       </div>
     </div>` : ''}</div>`;
 }
@@ -196,6 +196,7 @@ function bindExerciseInputs() {
         if (ex.sets.length > 1) ex.sets.pop();
       } else if (act === 'del-ex') {
         if (!confirm(`¿Quitar ${ex.name}?`)) return;
+        openOpts.delete(ex.name);
         w.exercises.splice(+card.dataset.ex, 1);
       }
       save(); render();
