@@ -1,4 +1,4 @@
-const APP_VERSION = 'v28';
+const APP_VERSION = 'v29';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -108,11 +108,17 @@ function renderWorkout() {
     </div>
     ${exercisesHtml(w)}
     <button class="btn block" id="add-ex">+ Agregar ejercicio</button>
-    <button class="btn danger block" id="discard" style="margin-top:8px">Descartar entrenamiento</button>`;
+    <div style="margin-top:28px;text-align:center"><button class="btn small opts" id="more">${moreOpen ? 'Cerrar' : '⋯ Más'}</button></div>
+    ${moreOpen ? '<button class="btn danger block" id="discard" style="margin-top:12px">Descartar entrenamiento</button>' : ''}`;
   updateElapsed();
   $('#finish').onclick = finishWorkout;
   $('#add-ex').onclick = () => pickExercise(name => { w.exercises.push(newExercise(name)); save(); render(); });
-  $('#discard').onclick = () => { if (confirm('¿Descartar este entrenamiento?')) discardActive(); };
+  $('#more').onclick = () => { moreOpen = !moreOpen; render(); };
+  if ($('#discard')) $('#discard').onclick = () => {
+    const n = w.exercises.reduce((a, ex) => a + ex.sets.filter(s => s.done).length, 0);
+    moreOpen = false;
+    if (confirm(`¿Descartar este entrenamiento? Se pierden ${n} series anotadas. No se puede deshacer.`)) discardActive(); else render();
+  };
   bindExerciseInputs();
   const tog = $('#stack-toggle');
   if (tog) tog.onclick = () => {
@@ -123,6 +129,7 @@ function renderWorkout() {
 }
 // Ejercicios completados: van arriba. Con 2 o más se apilan en una sola fila (stack) que se abre al tocarla.
 let stackOpen = false;
+var moreOpen = false; // "Descartar entrenamiento" queda escondido tras el botón Más
 const isDone = ex => ex.sets.length > 0 && ex.sets.every(s => s.done);
 function exercisesHtml(w) {
   const idx = w.exercises.map((_, i) => i);
