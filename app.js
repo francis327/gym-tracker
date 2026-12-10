@@ -1,4 +1,4 @@
-const APP_VERSION = 'v18';
+const APP_VERSION = 'v19';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -243,9 +243,12 @@ function renderStart(v) {
 }
 function startRoutine(dayId) {
   const d = ROUTINE.days[dayId];
+  const exercises = buildRoutineExercises(dayId);
   state.active = { id: uid(), start: Date.now(), name: `${d.name} · semana ${routineWeek(dayId)}`,
-    routine: dayId, block: ROUTINE.block, exercises: buildRoutineExercises(dayId) };
+    routine: dayId, block: ROUTINE.block, exercises, plan: planSnapshot(dayId, exercises) };
   save(); render();
+  // El día y su plan se suben de inmediato, sin esperar al primer cambio.
+  lastBackup = JSON.stringify(state.active); Sync.queue('upsert', state.active.id); Sync.run();
 }
 function startWorkout(names = []) {
   state.active = { id: uid(), start: Date.now(), name: '', exercises: names.map(newExercise) };

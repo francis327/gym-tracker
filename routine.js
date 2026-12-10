@@ -52,6 +52,32 @@ const ROUTINE = {
   },
 };
 
+// Plan completo del bloque, expandido semana a semana (se guarda en la nube; no se muestra).
+function programSnapshot() {
+  const days = {};
+  for (const id of ROUTINE.order) {
+    const d = ROUTINE.days[id];
+    days[id] = { name: d.name, exercises: d.exercises.map(def => {
+      const base = { name: def.name, main: !!def.main, rest: def.rest };
+      if (def.alts) base.alts = def.alts;
+      if (def.superset) base.superset = def.superset;
+      if (def.note) base.note = def.note;
+      if (def.plan) {
+        base.weeks = Array.from({ length: ROUTINE.weeks }, (_, i) => { const p = def.plan(i + 1); return { week: i + 1, target: p.target, warmup: p.note || null, sets: p.sets }; });
+      } else {
+        Object.assign(base, { sets: def.sets, reps: def.reps, start_kg: def.start, progression: 'doble progresión: al completar todas las series en el tope del rango, subir el peso y volver al piso del rango' });
+      }
+      return base;
+    }) };
+  }
+  return { block: ROUTINE.block, weeks: ROUTINE.weeks, order: ROUTINE.order, days };
+}
+// Copia fija de lo planificado para una sesión, tomada al empezar.
+function planSnapshot(dayId, exercises) {
+  return { block: ROUTINE.block, day: dayId, week: routineWeek(dayId), saved_at: new Date().toISOString(),
+    exercises: exercises.map(e => ({ name: e.name, main: !!e.main, rest: e.rest, target: e.target, info: e.info || '',
+      ...(e.alts ? { alts: e.alts } : {}), sets: e.sets.map(s => ({ w: s.w, r: s.r })) })) };
+}
 function routineWeek(dayId) {
   const done = state.workouts.filter(w => w.block === ROUTINE.block && w.routine === dayId).length;
   return Math.min(done + 1, ROUTINE.weeks);

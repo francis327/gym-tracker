@@ -65,14 +65,14 @@ const Sync = {
   },
   toRow(w) {
     return {
-      id: w.id, name: w.name || null, exercises: w.exercises, source: w.source || 'app', in_progress: !!(state.active && state.active.id === w.id), routine: w.routine || null, block: w.block || null,
+      id: w.id, name: w.name || null, exercises: w.exercises, source: w.source || 'app', in_progress: !!(state.active && state.active.id === w.id), routine: w.routine || null, block: w.block || null, plan: w.plan || null,
       started_at: new Date(w.start).toISOString(), ended_at: w.end ? new Date(w.end).toISOString() : null,
       updated_at: new Date().toISOString(),
     };
   },
   fromRow(r) {
     return { id: r.id, name: r.name || '', start: Date.parse(r.started_at), end: r.ended_at ? Date.parse(r.ended_at) : null,
-      exercises: r.exercises, source: r.source, routine: r.routine, block: r.block };
+      exercises: r.exercises, source: r.source, routine: r.routine, block: r.block, plan: r.plan || null };
   },
 
   async run() {
@@ -90,6 +90,14 @@ const Sync = {
           await this.rest('DELETE', `workouts?id=eq.${encodeURIComponent(p.id)}`);
         }
         state.pending.shift(); save();
+      }
+      // 1b) Plan completo del bloque: se sube cuando cambia
+      const prog = programSnapshot(), progJson = JSON.stringify(prog);
+      if (state.programSaved !== progJson) {
+        try {   // si falla, no bloquea la sincronización de entrenamientos; se reintenta en la próxima
+          await this.rest('POST', 'programs?on_conflict=user_id,id', { id: prog.block, name: 'PPL · bloque 1', definition: prog, updated_at: new Date().toISOString() });
+          state.programSaved = progJson; save();
+        } catch (e) { this.lastError = 'plan: ' + e.message; }
       }
       // 2) Bajar todo (la nube manda)
       const rows = await this.rest('GET', 'workouts?select=*&source=eq.app&order=started_at.asc');
