@@ -1,4 +1,21 @@
-const APP_VERSION = 'v0.3.0';
+const APP_VERSION = 'v0.4.0';
+// Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
+const ICONS = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  up: '<path d="M6 15l6-6 6 6"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5"/>',
+  swap: '<path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5"/>',
+  comment: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
+  star: '<path fill="currentColor" d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.8z"/>',
+  flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .2 1.5 1 2.3 1.8 2.5C10.5 9 10.8 5.5 12 3z"/>',
+  trophy: '<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 14v4M8.5 20h7"/>',
+  done: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -108,7 +125,7 @@ function renderWorkout() {
     </div>
     ${exercisesHtml(w)}
     <button class="btn block" id="add-ex">+ Agregar ejercicio</button>
-    <div style="margin-top:28px;text-align:center"><button class="btn small opts" id="more">${moreOpen ? 'Cerrar' : '⋯ Más'}</button></div>
+    <div style="margin-top:28px;text-align:center"><button class="btn small opts" id="more">${moreOpen ? 'Cerrar' : ic('more') + ' Más'}</button></div>
     ${moreOpen ? '<button class="btn danger block" id="discard" style="margin-top:12px">Descartar entrenamiento</button>' : ''}`;
   updateElapsed();
   $('#finish').onclick = finishWorkout;
@@ -140,8 +157,8 @@ function exercisesHtml(w) {
   else if (done.length > 1) {
     const nSets = done.reduce((a, i) => a + w.exercises[i].sets.length, 0);
     top = stackOpen
-      ? `<div class="stack-open"><div class="stack-head" id="stack-toggle"><span class="done-name">✓ ${done.length} ejercicios completados</span><span class="muted">▴ Cerrar</span></div>${cards(done)}</div>`
-      : `<div class="card done-line stack" id="stack-toggle"><span class="done-name">✓ ${done.length} ejercicios completados</span><span class="muted done-sum">${nSets} series ▾</span></div>`;
+      ? `<div class="stack-open"><div class="stack-head" id="stack-toggle"><span class="done-name">${ic('check')} ${done.length} ejercicios completados</span><span class="muted">${ic('up')} Cerrar</span></div>${cards(done)}</div>`
+      : `<div class="card done-line stack" id="stack-toggle"><span class="done-name">${ic('check')} ${done.length} ejercicios completados</span><span class="muted done-sum">${nSets} series ${ic('down')}</span></div>`;
   }
   return top + cards(pending);
 }
@@ -170,15 +187,15 @@ function exerciseCard(ex, i) {
   if (allDone && !expandedDone.has(ex.name)) {
     // Ejercicio terminado: una sola línea. Tocarla lo vuelve a abrir.
     return `<div class="card done-line" data-ex="${i}" data-collapsed>
-      <span class="done-name">✓ ${esc(ex.name)}</span><span class="muted done-sum">${esc(setsSummary(ex.sets))}</span></div>`;
+      <span class="done-name">${ic('check')} ${esc(ex.name)}</span><span class="muted done-sum">${esc(setsSummary(ex.sets))}</span></div>`;
   }
   const prev = lastPerformance(ex.name) || [];
   return `<div class="card" data-ex="${i}">
-    <div class="ex-head"><h2>${ex.main ? '★ ' : ''}${esc(ex.name)}</h2>
-      <div class="row"><button class="btn small" data-act="rest">⏱ ${fmtRest(ex.rest || defaultRest(ex.name))}</button></div></div>
+    <div class="ex-head"><h2>${ex.main ? ic('star') + ' ' : ''}${esc(ex.name)}</h2>
+      <div class="row"><button class="btn small" data-act="rest">${ic('timer')} ${fmtRest(ex.rest || defaultRest(ex.name))}</button></div></div>
     ${ex.target ? `<div class="target">Objetivo: ${esc(ex.target)}</div>` : ''}
     ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
-    ${ex.alts ? `<button class="btn small" data-act="swap" style="margin-top:8px">⇄ Cambiar a: ${esc(nextAlt(ex))}</button>` : ''}
+    ${ex.alts ? `<button class="btn small" data-act="swap" style="margin-top:8px">${ic('swap')} Cambiar a: ${esc(nextAlt(ex))}</button>` : ''}
     <table class="sets">
       <tr><th>#</th><th>Anterior</th><th>${unit()}${weightNote(ex.name) ? `<br><small>${weightNote(ex.name)}</small>` : ''}</th><th>Reps</th><th></th></tr>
       ${ex.sets.map((s, j) => `<tr class="${s.done ? 'done' : ''}" data-set="${j}">
@@ -186,16 +203,16 @@ function exerciseCard(ex, i) {
         <td class="prev">${prev[j] ? `${prev[j].w}×${prev[j].r}` : '—'}</td>
         <td><input inputmode="decimal" data-f="w" value="${esc(s.w)}" placeholder="0"></td>
         <td><input inputmode="numeric" data-f="r" value="${esc(s.r)}" placeholder="0"></td>
-        <td><button class="check" data-act="done">✓</button></td></tr>`).join('')}
+        <td><button class="check" data-act="done">${ic('check')}</button></td></tr>`).join('')}
     </table>
-    ${lastComment(ex.name) ? `<div class="muted" style="margin-top:8px">💬 Última vez: ${esc(lastComment(ex.name))}</div>` : ''}
-    ${ex.comment && !openOpts.has(ex.name) ? `<div class="muted" style="margin-top:8px">💬 ${esc(ex.comment)}</div>` : ''}
-    <button class="btn small opts" data-act="opts">${openOpts.has(ex.name) ? 'Cerrar opciones' : '⋯ Opciones'}</button>
-    ${allDone ? '<button class="btn small opts" data-act="collapse" style="margin-left:8px">▴ Minimizar</button>' : ''}
+    ${lastComment(ex.name) ? `<div class="muted" style="margin-top:8px">${ic('comment')} Última vez: ${esc(lastComment(ex.name))}</div>` : ''}
+    ${ex.comment && !openOpts.has(ex.name) ? `<div class="muted" style="margin-top:8px">${ic('comment')} ${esc(ex.comment)}</div>` : ''}
+    <button class="btn small opts" data-act="opts">${openOpts.has(ex.name) ? 'Cerrar opciones' : ic('more') + ' Opciones'}</button>
+    ${allDone ? `<button class="btn small opts" data-act="collapse" style="margin-left:8px">${ic('up')} Minimizar</button>` : ''}
     ${openOpts.has(ex.name) ? `<div class="opts-panel">
       <div class="row" style="margin-top:8px">
         <input class="note" data-note maxlength="300" placeholder="Comentario…" value="${esc(ex.comment || '')}" style="margin-top:0;flex:1">
-        <button class="btn small ${ex.comment ? 'primary' : ''}" data-save-note style="white-space:nowrap">${ex.comment ? '✓ Guardado' : 'Guardar'}</button>
+        <button class="btn small ${ex.comment ? 'primary' : ''}" data-save-note style="white-space:nowrap">${ex.comment ? ic('check') + ' Guardado' : 'Guardar'}</button>
       </div>
       <div class="row" style="margin-top:8px">
         <button class="btn small" data-act="add-set">+ Serie</button>
@@ -212,7 +229,7 @@ function bindExerciseInputs() {
     const note = card.querySelector('[data-note]');
     if (note) {
       const saveBtn = card.querySelector('[data-save-note]');
-      const mark = saved => { saveBtn.textContent = saved ? '✓ Guardado' : 'Guardar'; saveBtn.classList.toggle('primary', saved); };
+      const mark = saved => { saveBtn.innerHTML = saved ? ic('check') + ' Guardado' : 'Guardar'; saveBtn.classList.toggle('primary', saved); };
       note.oninput = () => { ex.comment = note.value; save(); mark(false); };   // se guarda mientras escribes; el botón lo confirma
       saveBtn.onclick = () => { ex.comment = note.value.trim(); note.value = ex.comment; save(); mark(true); note.blur(); };
     }
@@ -284,10 +301,10 @@ function renderDone(v, w) {
   const next = ROUTINE.days[nextRoutineDay()];
   const left = goal - n;
   const streak = weekStreak(goal);
-  const msg = `🔥 Racha: ${streak} ${streak === 1 ? 'semana' : 'semanas'} con ${goal} de ${goal}`;
+  const msg = `${ic('flame')} Racha: ${streak} ${streak === 1 ? 'semana' : 'semanas'} con ${goal} de ${goal}`;
   v.innerHTML = `
     <div class="card done-card">
-      <div class="done-emoji">${left > 0 ? '💪' : '🏆'}</div>
+      <div class="done-emoji">${ic(left > 0 ? 'done' : 'trophy')}</div>
       <h2>¡Bien hecho!</h2>
       <p class="muted">${esc(w.name || 'Entrenamiento')} terminado</p>
       <div class="week-dots">${Array.from({ length: Math.max(goal, n) }, (_, i) => `<span class="${i < n ? 'on' : ''}"></span>`).join('')}</div>
@@ -308,16 +325,6 @@ function renderStart(v) {
   const last = state.workouts[state.workouts.length - 1];
   const fin = justFinished && state.workouts.find(x => x.id === justFinished);
   if (fin) return renderDone(v, fin);
-  if (!startStage) {
-    v.innerHTML = `
-      <div class="card">
-        <h2>¿Listo para entrenar?</h2>
-        <p class="muted">${last ? `Último: ${fmtDate(last.start)} · ${esc(last.name || last.exercises.map(e => e.name).join(', '))}` : 'Aún no hay entrenamientos.'}</p>
-        <button class="btn primary block" id="go">Empezar entrenamiento</button>
-      </div>`;
-    $('#go').onclick = () => { startStage = 'pick'; render(); };
-    return;
-  }
   if (startStage === 'pick') {
     const next = nextRoutineDay();
     v.innerHTML = `
@@ -335,21 +342,29 @@ function renderStart(v) {
     $('#back').onclick = () => { startStage = null; render(); };
     return;
   }
-  const dayId = startStage, d = ROUTINE.days[dayId];
+  // Pantalla inicial: va directo a la próxima sesión del programa, lista para empezar con un toque.
+  const isNext = !startStage;
+  const dayId = startStage || nextRoutineDay(), d = ROUTINE.days[dayId];
   const exs = buildRoutineExercises(dayId);
+  const goal = ROUTINE.order.length, n = weekCount();
   v.innerHTML = `
+    <div class="card next-card">
+      <div class="muted">${isNext ? 'Próxima sesión' : 'Sesión elegida'}</div>
+      <h2 class="next-name">${d.name}</h2>
+      <div class="muted">Semana ${routineWeek(dayId)} de ${ROUTINE.weeks}${last ? ` · último: ${fmtDate(last.start)}` : ''}</div>
+      <button class="btn primary block" id="begin">Empezar ${d.name}</button>
+      <div class="week-row"><div class="week-dots">${Array.from({ length: Math.max(goal, n) }, (_, i) => `<span class="${i < n ? 'on' : ''}"></span>`).join('')}</div><span class="muted">${n} de ${goal} esta semana</span></div>
+    </div>
     <div class="card">
-      <h2>${d.name} · semana ${routineWeek(dayId)}/${ROUTINE.weeks}</h2>
       ${exs.map(ex => `<div class="list-item" style="display:block">
-        <div class="row between"><b>${ex.main ? '★ ' : ''}${esc(ex.name)}</b><span class="muted">⏱ ${fmtRest(ex.rest)}</span></div>
+        <div class="row between"><b>${ex.main ? ic('star') + ' ' : ''}${esc(ex.name)}</b><span class="muted">${ic('timer')} ${fmtRest(ex.rest)}</span></div>
         <div class="target">${esc(ex.target)}</div>
         <div class="muted">${ex.sets.map(s => `${s.w ? s.w + ' kg × ' : ''}${s.r}`).join(' · ')}${ex.sets.some(s => s.w) && weightNote(ex.name) ? ` (kg ${weightNote(ex.name)})` : ''}</div>
         ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
-        ${ex.alts ? `<div class="muted">⇄ Alternativa: ${esc(nextAlt(ex))}</div>` : ''}
+        ${ex.alts ? `<div class="muted">${ic('swap')} Alternativa: ${esc(nextAlt(ex))}</div>` : ''}
       </div>`).join('')}
     </div>
-    <button class="btn primary block" id="begin">Empezar ${d.name}</button>
-    <button class="btn block" id="back" style="margin-top:8px">Elegir otro día</button>`;
+    <button class="btn block" id="back">Elegir otro día</button>`;
   $('#begin').onclick = () => { startStage = null; startRoutine(dayId); };
   $('#back').onclick = () => { startStage = 'pick'; render(); };
 }
@@ -406,7 +421,7 @@ function pickExercise(cb) {
     const t = q.value.trim().toLowerCase();
     const names = allExerciseNames().filter(n => n.toLowerCase().includes(t));
     const exact = names.some(n => n.toLowerCase() === t);
-    list.innerHTML = (t && !exact ? `<button data-n="${esc(q.value.trim())}">➕ Crear "${esc(q.value.trim())}"</button>` : '') +
+    list.innerHTML = (t && !exact ? `<button data-n="${esc(q.value.trim())}">${ic('plus')} Crear "${esc(q.value.trim())}"</button>` : '') +
       names.map(n => `<button data-n="${esc(n)}">${esc(n)}</button>`).join('');
     list.querySelectorAll('button').forEach(b => b.onclick = () => { close(); cb(b.dataset.n); });
   };
@@ -449,10 +464,10 @@ function renderHistory() {
       <div class="hist-head" data-hist="${w.id}">
         <div style="min-width:0"><h2>${esc(w.name || 'Entrenamiento')}</h2>
           <div class="muted">${fmtDate(w.start)}${w.end ? ' · ' + fmtDur(w.end - w.start) : ''} · ${nSets} series</div></div>
-        <span class="muted">${open ? '▴' : '▾'}</span>
+        <span class="muted">${ic(open ? 'up' : 'down')}</span>
       </div>
       ${open ? `<div class="muted" style="margin-top:10px">${Math.round(vol).toLocaleString('es')} ${unit()} volumen</div>
-      ${w.exercises.map(e => `<div style="margin-top:8px"><b>${esc(e.name)}</b><br>${e.sets.map(s => `<span class="pill">${s.w}${unit()} × ${s.r}</span>`).join('')}${e.comment ? `<div class="muted">💬 ${esc(e.comment)}</div>` : ''}</div>`).join('')}
+      ${w.exercises.map(e => `<div style="margin-top:8px"><b>${esc(e.name)}</b><br>${e.sets.map(s => `<span class="pill">${s.w}${unit()} × ${s.r}</span>`).join('')}${e.comment ? `<div class="muted">${ic('comment')} ${esc(e.comment)}</div>` : ''}</div>`).join('')}
       <div style="margin-top:14px;text-align:right"><button class="btn small danger" data-del="${w.id}">Borrar entrenamiento</button></div>` : ''}
     </div>`;
   }).join('');
@@ -581,7 +596,7 @@ function bindAccount() {
     } catch (e) { msg(e.message); }
   };
 }
-const SYNC_LABEL = { idle: '', syncing: '⟳ sincronizando', ok: '☁︎ al día', offline: '⚠︎ sin conexión', error: '⚠︎ error de sync' };
+const SYNC_LABEL = { idle: '', syncing: 'sincronizando', ok: 'al día', offline: 'sin conexión', error: 'error de sync' };
 function onSyncStatus() {
   const pend = (state.pending || []).length;
   $('#version').textContent = Sync.loggedIn()
