@@ -1,4 +1,4 @@
-const APP_VERSION = 'v30';
+const APP_VERSION = 'v31';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -263,13 +263,26 @@ function weekCount() {
   const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   // lunes de esta semana
   return state.workouts.filter(x => x.start >= d.getTime()).length;
 }
+// Racha: semanas seguidas (lunes a domingo) con la meta de sesiones cumplida.
+// La semana en curso suma si ya está completa; si aún no, no corta la racha.
+function weekStreak(goal) {
+  const monday = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+  const per = {};
+  state.workouts.forEach(x => { const k = monday(x.start).getTime(); per[k] = (per[k] || 0) + 1; });
+  const d = monday(Date.now());
+  let n = 0;
+  if ((per[d.getTime()] || 0) >= goal) n++;
+  for (;;) { d.setDate(d.getDate() - 7); if ((per[monday(d).getTime()] || 0) >= goal) n++; else break; }
+  return n;
+}
 function renderDone(v, w) {
   const goal = ROUTINE.order.length, n = weekCount();
   const sets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
   const main = w.exercises[0];
   const next = ROUTINE.days[nextRoutineDay()];
   const left = goal - n;
-  const msg = left > 0 ? `Te ${left === 1 ? 'queda 1 sesión' : 'quedan ' + left + ' sesiones'} esta semana.` : '¡Semana completa!';
+  const streak = weekStreak(goal);
+  const msg = `🔥 Racha: ${streak} ${streak === 1 ? 'semana' : 'semanas'} con ${goal} de ${goal}`;
   v.innerHTML = `
     <div class="card done-card">
       <div class="done-emoji">${left > 0 ? '💪' : '🏆'}</div>
