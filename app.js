@@ -1,4 +1,4 @@
-const APP_VERSION = 'v29';
+const APP_VERSION = 'v30';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -258,8 +258,41 @@ function bindExerciseInputs() {
   });
 }
 let startStage = null; // null = inicio · 'pick' = elegir día · dayId = vista previa del día
+var justFinished = null; // id del entrenamiento recién terminado: muestra la pantalla de cierre
+function weekCount() {
+  const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   // lunes de esta semana
+  return state.workouts.filter(x => x.start >= d.getTime()).length;
+}
+function renderDone(v, w) {
+  const goal = ROUTINE.order.length, n = weekCount();
+  const sets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
+  const main = w.exercises[0];
+  const next = ROUTINE.days[nextRoutineDay()];
+  const left = goal - n;
+  const msg = left > 0 ? `Te ${left === 1 ? 'queda 1 sesión' : 'quedan ' + left + ' sesiones'} esta semana.` : '¡Semana completa!';
+  v.innerHTML = `
+    <div class="card done-card">
+      <div class="done-emoji">${left > 0 ? '💪' : '🏆'}</div>
+      <h2>¡Bien hecho!</h2>
+      <p class="muted">${esc(w.name || 'Entrenamiento')} terminado</p>
+      <div class="week-dots">${Array.from({ length: Math.max(goal, n) }, (_, i) => `<span class="${i < n ? 'on' : ''}"></span>`).join('')}</div>
+      <div class="week-txt">${n} de ${goal} esta semana</div>
+      <p class="muted">${msg}</p>
+      <div class="done-stats">
+        <div><b>${fmtDur(w.end - w.start)}</b><span>duración</span></div>
+        <div><b>${w.exercises.length}</b><span>ejercicios</span></div>
+        <div><b>${sets}</b><span>series</span></div>
+      </div>
+      ${main ? `<p class="muted">${esc(main.name)}: ${esc(setsSummary(main.sets))}</p>` : ''}
+      ${next ? `<p class="muted">Próxima sesión: ${esc(next.name)}</p>` : ''}
+      <button class="btn primary block" id="done-ok">Listo</button>
+    </div>`;
+  $('#done-ok').onclick = () => { justFinished = null; render(); };
+}
 function renderStart(v) {
   const last = state.workouts[state.workouts.length - 1];
+  const fin = justFinished && state.workouts.find(x => x.id === justFinished);
+  if (fin) return renderDone(v, fin);
   if (!startStage) {
     v.innerHTML = `
       <div class="card">
@@ -331,7 +364,7 @@ function finishWorkout() {
   state.workouts.push(w);
   state.active = null;
   stopTimer();
-  save(); Sync.queue('upsert', w.id); Sync.run(); tab = 'history';
+  save(); Sync.queue('upsert', w.id); Sync.run(); justFinished = w.id; tab = 'workout';
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
   render();
 }

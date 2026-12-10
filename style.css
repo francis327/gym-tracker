@@ -107,3 +107,14 @@ button.opts { margin-top: 10px; color: var(--muted); }
 .stack-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 12px; }
 .stack-open .card { background: var(--card2); }
 .stack-open .card input { background: #2b303b; }
+/* Pantalla de cierre */
+.done-card { text-align: center; padding: 28px 18px 18px; }
+.done-emoji { font-size: 56px; line-height: 1; margin-bottom: 8px; }
+.week-dots { display: flex; justify-content: center; gap: 10px; margin: 18px 0 8px; }
+.week-dots span { width: 44px; height: 10px; border-radius: 5px; background: #2b303b; }
+.week-dots span.on { background: var(--accent); }
+.week-txt { font-size: 20px; font-weight: 800; }
+.done-stats { display: flex; justify-content: space-around; margin: 18px 0 10px; }
+.done-stats b { display: block; font-size: 20px; }
+.done-stats span { color: var(--muted); font-size: 13px; }
+.done-card .btn.block { margin-top: 16px; }
