@@ -1,4 +1,4 @@
-const APP_VERSION = 'v20';
+const APP_VERSION = 'v21';
 const KEY = 'gymtracker.v1';
 
 // ---------- Estado ----------
@@ -128,6 +128,7 @@ function newExercise(name) {
   const sets = prev ? prev.map(s => ({ w: s.w, r: s.r, done: false })) : [{ w: '', r: '', done: false }];
   return { name, sets, rest: defaultRest(name) };
 }
+const openOpts = new Set(); // ejercicios con el panel de opciones abierto (solo en pantalla, no se guarda)
 function exerciseCard(ex, i) {
   const prev = lastPerformance(ex.name) || [];
   return `<div class="card" data-ex="${i}">
@@ -147,11 +148,15 @@ function exerciseCard(ex, i) {
         <td><button class="check" data-act="done">✓</button></td></tr>`).join('')}
     </table>
     ${lastComment(ex.name) ? `<div class="muted" style="margin-top:8px">💬 Última vez: ${esc(lastComment(ex.name))}</div>` : ''}
-    <input class="note" data-note maxlength="300" placeholder="Comentario…" value="${esc(ex.comment || '')}">
-    <div class="row" style="margin-top:8px">
-      <button class="btn small" data-act="add-set">+ Serie</button>
-      <button class="btn small" data-act="del-set">− Serie</button>
-    </div></div>`;
+    ${ex.comment && !openOpts.has(ex.name) ? `<div class="muted" style="margin-top:8px">💬 ${esc(ex.comment)}</div>` : ''}
+    <button class="btn small opts" data-act="opts">${openOpts.has(ex.name) ? 'Cerrar opciones' : '⋯ Opciones'}</button>
+    ${openOpts.has(ex.name) ? `<div class="opts-panel">
+      <input class="note" data-note maxlength="300" placeholder="Comentario…" value="${esc(ex.comment || '')}">
+      <div class="row" style="margin-top:8px">
+        <button class="btn small" data-act="add-set">+ Serie</button>
+        <button class="btn small" data-act="del-set">− Serie</button>
+      </div>
+    </div>` : ''}</div>`;
 }
 function bindExerciseInputs() {
   const w = state.active;
@@ -174,6 +179,8 @@ function bindExerciseInputs() {
         const s = ex.sets[+btn.closest('tr').dataset.set];
         s.done = !s.done;
         if (s.done) startTimer(ex.rest || defaultRest(ex.name));
+      } else if (act === 'opts') {
+        openOpts.has(ex.name) ? openOpts.delete(ex.name) : openOpts.add(ex.name);
       } else if (act === 'add-set') {
         const l = ex.sets[ex.sets.length - 1];
         ex.sets.push({ w: l ? l.w : '', r: l ? l.r : '', done: false });
