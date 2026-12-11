@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.5.3';
+const APP_VERSION = 'v0.5.4';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
