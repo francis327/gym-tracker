@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.5.4';
+const APP_VERSION = 'v0.5.5';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -269,9 +269,20 @@ function renderWorkout() {
 let stackOpen = false;
 var moreOpen = false; // "Descartar entrenamiento" queda escondido tras el botón Más
 const isDone = ex => ex.sets.length > 0 && ex.sets.every(s => s.done);
+// Ejercicio recién completado: se queda visible ~1,5 s marcado como terminado y luego se pliega con una transición.
+const justDone = new Set();
+const settledDone = ex => isDone(ex) && !justDone.has(ex.name);
+function celebrateDone(ex) {
+  justDone.add(ex.name);
+  setTimeout(() => {
+    const card = [...document.querySelectorAll('[data-ex]')].find(c => state.active && state.active.exercises[+c.dataset.ex] === ex);
+    if (card) { card.style.maxHeight = card.offsetHeight + 'px'; card.offsetHeight; card.classList.add('folding'); }
+    setTimeout(() => { if (justDone.delete(ex.name) && state.active) render(); }, card ? 380 : 0);
+  }, 1500);
+}
 function exercisesHtml(w) {
   const idx = w.exercises.map((_, i) => i);
-  const done = idx.filter(i => isDone(w.exercises[i])), pending = idx.filter(i => !isDone(w.exercises[i]));
+  const done = idx.filter(i => settledDone(w.exercises[i])), pending = idx.filter(i => !settledDone(w.exercises[i]));
   const cards = list => list.map(i => exerciseCard(w.exercises[i], i)).join('');
   let top = '';
   if (done.length === 1) top = cards(done);
@@ -305,13 +316,13 @@ function setsSummary(sets) {
 }
 function exerciseCard(ex, i) {
   const allDone = ex.sets.length > 0 && ex.sets.every(s => s.done);
-  if (allDone && !expandedDone.has(ex.name)) {
+  if (allDone && !expandedDone.has(ex.name) && !justDone.has(ex.name)) {
     // Ejercicio terminado: una sola línea. Tocarla lo vuelve a abrir.
     return `<div class="card done-line" data-ex="${i}" data-collapsed>
       <span class="done-name">${ic('check')} ${esc(ex.name)}</span><span class="muted done-sum">${esc(setsSummary(ex.sets))}</span></div>`;
   }
   const prev = lastPerformance(ex.name) || [];
-  return `<div class="card" data-ex="${i}">
+  return `<div class="card${justDone.has(ex.name) ? ' just-done' : ''}" data-ex="${i}">
     <div class="ex-head"><h2 class="pic-title">${picto(ex.name)}<span>${ex.main ? ic('star') + ' ' : ''}${esc(ex.name)}</span></h2>
       <div class="row"><button class="btn small" data-act="rest">${ic('timer')} ${fmtRest(ex.rest || defaultRest(ex.name))}</button></div></div>
     ${ex.target ? `<div class="target">Objetivo: ${esc(ex.target)}</div>` : ''}
@@ -369,7 +380,9 @@ function bindExerciseInputs() {
       if (act === 'done') {
         expandedDone.delete(ex.name);
         const s = ex.sets[+btn.closest('tr').dataset.set];
+        const wasDone = isDone(ex);
         s.done = !s.done;
+        if (!wasDone && isDone(ex)) celebrateDone(ex); else if (!isDone(ex)) justDone.delete(ex.name);
         if (s.done) s.t = Date.now(); else delete s.t;   // hora en que se marcó la serie: sirve para medir descansos reales
         if (s.done) startTimer(ex.rest || defaultRest(ex.name));
       } else if (act === 'opts') {

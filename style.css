@@ -142,3 +142,9 @@ nav button span .ic { width: 24px; height: 24px; display: block; margin: 0 auto 
 .pic-title { display: flex; align-items: center; gap: 10px; }
 .pic-title.small { display: flex; margin-bottom: 4px; }
 .pic-title.small .picto { width: 24px; height: 24px; }
+/* Ejercicio recién completado: destaca, espera y se pliega */
+.card.just-done { box-shadow: 0 0 0 2px var(--accent) inset; transition: box-shadow .25s; }
+.card.just-done .ex-head [data-act=rest] { display: none; }
+.card.just-done .ex-head .row::after { content: 'Completado'; white-space: nowrap; font-size: 13px; font-weight: 700; color: #062b13; background: var(--accent); border-radius: 999px; padding: 6px 12px; }
+.card.just-done { background: #17261d; }
+.card.folding { overflow: hidden; opacity: 0; max-height: 0 !important; padding-top: 0; padding-bottom: 0; margin-bottom: 0; transition: max-height .35s ease, opacity .3s ease, padding .35s ease, margin .35s ease; }
