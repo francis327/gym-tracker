@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.5.5';
+const APP_VERSION = 'v0.5.6';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -373,6 +373,26 @@ function bindExerciseInputs() {
         s[inp.dataset.f] = inp.value === '' ? '' : Number(inp.value.replace(',', '.'));
         save();
       };
+      // Al confirmar menos reps que antes, las series pendientes que vienen bajan a ese número (si iban por encima).
+      // Se hace al terminar de editar (change) y no en cada tecla, para que escribir "12" no pase por "1".
+      if (inp.dataset.f === 'r') {
+        const i0 = +inp.closest('tr').dataset.set;
+        let before = ex.sets[i0].r;
+        inp.addEventListener('focus', () => { before = ex.sets[i0].r; });
+        inp.onchange = () => {
+          const now = ex.sets[i0].r;
+          if (now === '' || before === '' || !(now < before)) return;
+          ex.sets.forEach((t, j) => {
+            if (j > i0 && !t.done && t.r !== '' && t.r > now) {
+              t.r = now;
+              const other = card.querySelector(`tr[data-set="${j}"] input[data-f="r"]`);
+              if (other) other.value = now;
+            }
+          });
+          before = now;
+          save();
+        };
+      }
     });
     card.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => {
       const act = btn.dataset.act;
