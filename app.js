@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.5.6';
+const APP_VERSION = 'v0.6.0';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -249,7 +249,14 @@ function renderWorkout() {
     <div style="margin-top:28px;text-align:center"><button class="btn small opts" id="more">${moreOpen ? 'Cerrar' : ic('more') + ' Más'}</button></div>
     ${moreOpen ? '<button class="btn danger block" id="discard" style="margin-top:12px">Descartar entrenamiento</button>' : ''}`;
   updateElapsed();
-  $('#finish').onclick = finishWorkout;
+  $('#finish').onclick = () => {
+    // Animación al apretar: el botón late, la pantalla se despide y recién ahí se cierra el entrenamiento.
+    if (finishing) return;
+    finishing = true;
+    $('#finish').classList.add('boom');
+    $('#view').classList.add('view-out');
+    setTimeout(() => { $('#view').classList.remove('view-out'); finishing = false; finishWorkout(); }, 320);
+  };
   $('#add-ex').onclick = () => pickExercise(name => { w.exercises.push(newExercise(name)); save(); render(); });
   $('#more').onclick = () => { moreOpen = !moreOpen; render(); };
   if ($('#discard')) $('#discard').onclick = () => {
@@ -448,7 +455,21 @@ function weekStreak(goal) {
   for (;;) { d.setDate(d.getDate() - 7); if ((per[monday(d).getTime()] || 0) >= goal) n++; else break; }
   return n;
 }
+var finishing = false, celebrateFinish = false;
+function confettiHtml() {
+  const colors = ['#4ade80', '#86efac', '#f2f3f5', '#22c55e', '#bbf7d0'];
+  return `<div class="confetti">${Array.from({ length: 28 }, (_, i) => {
+    const a = (i / 28) * Math.PI * 2 + Math.random() * 0.4, dist = 70 + Math.random() * 90;
+    return `<span style="--x:${Math.round(Math.cos(a) * dist)}px;--y:${Math.round(Math.sin(a) * dist * 0.8 + 40)}px;--r:${Math.round(Math.random() * 540 - 270)}deg;--d:${(0.25 + Math.random() * 0.2).toFixed(2)}s;--c:${colors[i % colors.length]}"></span>`;
+  }).join('')}</div>`;
+}
+function countUp(el) {
+  const to = +el.dataset.count, t0 = performance.now(), dur = 700;
+  const step = t => { const k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+  el.textContent = '0'; setTimeout(() => requestAnimationFrame(step), 900);
+}
 function renderDone(v, w) {
+  const anim = celebrateFinish; celebrateFinish = false;
   const goal = ROUTINE.order.length, n = weekCount();
   const sets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
   const main = w.exercises[0];
@@ -457,23 +478,25 @@ function renderDone(v, w) {
   const streak = weekStreak(goal);
   const msg = `${ic('flame')} Racha: ${streak} ${streak === 1 ? 'semana' : 'semanas'} con ${goal} de ${goal}`;
   v.innerHTML = `
-    <div class="card done-card">
-      <div class="done-emoji">${ic(left > 0 ? 'done' : 'trophy')}</div>
+    <div class="card done-card${anim ? ' celebrate' : ''}">
+      ${anim ? confettiHtml() : ''}
+      <div class="done-emoji">${left > 0 ? '<svg class="ic draw" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>' : ic('trophy')}</div>
       <h2>¡Bien hecho!</h2>
       <p class="muted">${esc(w.name || 'Entrenamiento')} terminado</p>
-      <div class="week-dots">${Array.from({ length: Math.max(goal, n) }, (_, i) => `<span class="${i < n ? 'on' : ''}"></span>`).join('')}</div>
+      <div class="week-dots">${Array.from({ length: Math.max(goal, n) }, (_, i) => `<span class="${i < n ? 'on' : ''}${i === n - 1 ? ' new' : ''}"></span>`).join('')}</div>
       <div class="week-txt">${n} de ${goal} esta semana</div>
       <p class="muted">${msg}</p>
       <div class="done-stats">
         <div><b>${fmtDur(w.end - w.start)}</b><span>duración</span></div>
-        <div><b>${w.exercises.length}</b><span>ejercicios</span></div>
-        <div><b>${sets}</b><span>series</span></div>
+        <div><b data-count="${w.exercises.length}">${w.exercises.length}</b><span>ejercicios</span></div>
+        <div><b data-count="${sets}">${sets}</b><span>series</span></div>
       </div>
       ${main ? `<p class="muted">${esc(main.name)}: ${esc(setsSummary(main.sets))}</p>` : ''}
       ${next ? `<p class="muted">Próxima sesión: ${esc(next.name)}</p>` : ''}
       <button class="btn primary block" id="done-ok">Listo</button>
     </div>`;
   $('#done-ok').onclick = () => { justFinished = null; render(); };
+  if (anim && !matchMedia('(prefers-reduced-motion: reduce)').matches) v.querySelectorAll('[data-count]').forEach(countUp);
 }
 function renderStart(v) {
   const last = state.workouts[state.workouts.length - 1];
@@ -548,7 +571,7 @@ function finishWorkout() {
   state.workouts.push(w);
   state.active = null;
   stopTimer();
-  save(); Sync.queue('upsert', w.id); Sync.run(); justFinished = w.id; tab = 'workout';
+  save(); Sync.queue('upsert', w.id); Sync.run(); justFinished = w.id; celebrateFinish = true; tab = 'workout';
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
   render();
 }
