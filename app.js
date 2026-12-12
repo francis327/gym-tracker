@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.6.0';
+const APP_VERSION = 'v0.6.1';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -589,11 +589,12 @@ setInterval(updateElapsed, 1000);
 function pickExercise(cb) {
   const bg = document.createElement('div');
   bg.className = 'modal-bg';
-  bg.innerHTML = `<div class="modal"><input id="ex-q" placeholder="Buscar o crear ejercicio…" autocomplete="off"><div class="suggest" id="ex-list"></div></div>`;
+  bg.innerHTML = `<div class="modal"><div class="modal-top"><input id="ex-q" placeholder="Buscar o crear ejercicio…" autocomplete="off"><button class="btn small" id="ex-cancel">Cerrar</button></div><div class="suggest" id="ex-list"></div></div>`;
   document.body.appendChild(bg);
   const q = $('#ex-q', bg), list = $('#ex-list', bg);
   const close = () => bg.remove();
   bg.onclick = e => { if (e.target === bg) close(); };
+  $('#ex-cancel', bg).onclick = close;
   const draw = () => {
     const t = q.value.trim().toLowerCase();
     const names = allExerciseNames().filter(n => n.toLowerCase().includes(t));

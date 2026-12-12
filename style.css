@@ -187,3 +187,7 @@ nav button span .ic { width: 24px; height: 24px; display: block; margin: 0 auto 
   .celebrate .ic.draw circle, .celebrate .ic.draw path { stroke-dashoffset: 0; }
   .confetti { display: none; }
 }
+/* Listado de ejercicios: buscador con botón para cerrar, fijo arriba al hacer scroll */
+.modal-top { display: flex; gap: 8px; align-items: center; position: sticky; top: 0; background: var(--card); z-index: 1; padding-bottom: 8px; }
+.modal-top input { flex: 1; min-width: 0; margin: 0; }
+.modal-top .btn { flex: none; }
