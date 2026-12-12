@@ -3,6 +3,10 @@
 const SB_URL = 'https://sfwfbycfptdpqasgjtyq.supabase.co';
 const SB_KEY = 'sb_publishable_W8cP1LhVHXlP3GTYzDSrGA_Wc2d6DJ3';
 
+// Copia local de desarrollo (localhost, 127.0.0.1, ::1, *.localhost): nunca sincroniza con la cuenta real.
+// Así una copia vieja abierta para probar no puede pisar entrenamientos (incidente del 12 dic 2026).
+const LOCAL_COPY = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(location.hostname);
+
 const Sync = {
   status: 'idle', // idle | syncing | ok | offline | error
   lastError: '',
@@ -27,6 +31,7 @@ const Sync = {
     save();
   },
   async signIn(email, password) {
+    if (LOCAL_COPY) throw new Error('En una copia local no se puede iniciar sesión.');
     this.setSession(await this.authCall('token?grant_type=password', { email, password }));
     // Sube todo lo que ya estaba en el teléfono
     state.workouts.forEach(w => this.queue('upsert', w.id));
@@ -76,6 +81,7 @@ const Sync = {
   },
 
   async run() {
+    if (LOCAL_COPY) { if (this.loggedIn()) this.set('local'); return; }
     if (!this.loggedIn() || this.status === 'syncing') return;
     if (!navigator.onLine) { this.set('offline'); return; }
     this.set('syncing');
@@ -104,6 +110,10 @@ const Sync = {
       // Lo que cambió en el teléfono mientras se descargaba no se pisa: sigue pendiente y manda lo local.
       const pend = new Set((state.pending || []).map(p => p.id));
       const localKeep = state.workouts.filter(w => pend.has(w.id));
+      // Si el entrenamiento en curso de este teléfono ya figura terminado en la nube (se terminó en otro lado),
+      // se suelta: la versión terminada manda y este teléfono deja de intentar subir su copia vieja.
+      let dropped = false;
+      if (state.active && rows.some(r => r.id === state.active.id && r.ended_at && !r.in_progress)) { state.active = null; dropped = true; }
       const activeId = state.active && state.active.id;
       state.workouts = rows.filter(r => !r.in_progress && !pend.has(r.id) && r.id !== activeId).map(r => this.fromRow(r))
         .concat(localKeep).sort((a, b) => a.start - b.start);
@@ -115,7 +125,7 @@ const Sync = {
       else if (!state.active && draft) { const d = this.fromRow(draft); d.end = null; state.active = d; restored = true; }
       save();
       this.set('ok');
-      if (restored && typeof render === 'function') render();
+      if ((restored || dropped) && typeof render === 'function') render();
       if ((state.pending || []).length) setTimeout(() => this.run(), 500);
     } catch (e) {
       this.lastError = e.message;

@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.6.1';
+const APP_VERSION = 'v0.6.2';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -774,7 +774,7 @@ function bindAccount() {
     } catch (e) { msg(e.message); }
   };
 }
-const SYNC_LABEL = { idle: '', syncing: 'sincronizando', ok: 'al día', offline: 'sin conexión', error: 'error de sync' };
+const SYNC_LABEL = { idle: '', syncing: 'sincronizando', ok: 'al día', offline: 'sin conexión', error: 'error de sync', local: 'copia local, sin sincronizar' };
 function onSyncStatus() {
   const pend = (state.pending || []).length;
   $('#version').textContent = Sync.loggedIn()
