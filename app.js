@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.6.3';
+const APP_VERSION = 'v0.6.4';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -650,15 +650,44 @@ $('#timer-minus').onclick = () => { timerEnd -= 15000; state.timerEnd = timerEnd
 $('#timer-stop').onclick = stopTimer;
 
 // ---------- Historial ----------
+// Constancia: grilla de las últimas 4 semanas (lunes a domingo), con el día de rutina que se hizo y cuántas sesiones hubo cada semana.
+function consistencyHtml() {
+  const goal = ROUTINE.order.length;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const start = new Date(today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - 21);   // lunes de hace 3 semanas
+  const key = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const byDay = {};
+  state.workouts.forEach(w => { const k = key(new Date(w.start)); (byDay[k] = byDay[k] || []).push(w); });
+  const label = w => (ROUTINE.days[w.routine] && ROUTINE.days[w.routine].name) || '';
+  let rows = '', total = 0;
+  for (let wk = 0; wk < 4; wk++) {
+    let cells = '', n = 0;
+    for (let dd = 0; dd < 7; dd++) {
+      const d = new Date(start); d.setDate(start.getDate() + wk * 7 + dd);
+      const ws = byDay[key(d)] || [];
+      n += ws.length;
+      const cls = ['cday', ws.length ? 'on' : '', d.getTime() === today.getTime() ? 'today' : '', d > today ? 'future' : ''].filter(Boolean).join(' ');
+      const tag = ws.length ? `<small>${esc(ws.map(label).filter(Boolean).join('+') || '•')}</small>` : '';
+      cells += `<div class="${cls}"${ws.length ? ` data-day="${ws[ws.length - 1].id}"` : ''}><span>${d.getDate()}</span>${tag}</div>`;
+    }
+    total += n;
+    rows += cells + `<div class="cweek${n >= goal ? ' full' : ''}">${n}/${goal}</div>`;
+  }
+  const streak = weekStreak(goal);
+  return `<div class="card consist">
+    <div class="consist-top"><b>Últimas 4 semanas</b><span class="muted">${total} ${total === 1 ? 'sesión' : 'sesiones'}${streak ? ` · ${ic('flame')} racha ${streak}` : ''}</span></div>
+    <div class="cgrid">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<div class="chead">${x}</div>`).join('')}<div class="chead"></div>${rows}</div>
+  </div>`;
+}
 const openHist = new Set(); // entrenamientos abiertos en el historial (solo en pantalla)
 function renderHistory() {
   const v = $('#view');
   if (!state.workouts.length) { v.innerHTML = '<div class="card muted">Todavía no hay entrenamientos guardados.</div>'; return; }
-  v.innerHTML = [...state.workouts].reverse().map(w => {
+  v.innerHTML = consistencyHtml() + [...state.workouts].reverse().map(w => {
     const vol = w.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b + (s.w || 0) * (s.r || 0), 0), 0);
     const nSets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
     const open = openHist.has(w.id);
-    return `<div class="card hist">
+    return `<div class="card hist" id="hist-${w.id}">
       <div class="hist-head" data-hist="${w.id}">
         <div style="min-width:0"><h2>${esc(w.name || 'Entrenamiento')}</h2>
           <div class="muted">${fmtDate(w.start)}${w.end ? ' · ' + fmtDur(w.end - w.start) : ''} · ${nSets} series</div></div>
@@ -673,6 +702,13 @@ function renderHistory() {
     const id = h.dataset.hist;
     openHist.has(id) ? openHist.delete(id) : openHist.add(id);
     render();
+  });
+  // Tocar un día entrenado en la grilla abre ese entrenamiento en el listado.
+  v.querySelectorAll('[data-day]').forEach(c => c.onclick = () => {
+    const id = c.dataset.day;
+    openHist.add(id); render();
+    const el = document.getElementById('hist-' + id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   v.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     if (!confirm('¿Borrar este entrenamiento?')) return;

@@ -191,3 +191,17 @@ nav button span .ic { width: 24px; height: 24px; display: block; margin: 0 auto 
 .modal-top { display: flex; gap: 8px; align-items: center; position: sticky; top: 0; background: var(--card); z-index: 1; padding-bottom: 8px; }
 .modal-top input { flex: 1; min-width: 0; margin: 0; }
 .modal-top .btn { flex: none; }
+
+/* Historial: grilla de constancia de 4 semanas */
+.consist-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.consist-top .ic { width: 14px; height: 14px; vertical-align: -2px; }
+.cgrid { display: grid; grid-template-columns: repeat(7, 1fr) 34px; gap: 5px; }
+.chead { text-align: center; font-size: 11px; color: var(--muted); }
+.cday { aspect-ratio: 1; border-radius: 8px; background: #1f232b; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); min-width: 0; overflow: hidden; }
+.cday.on { background: var(--accent); color: #0b0d10; font-weight: 700; cursor: pointer; }
+.cday.on small { font-size: 9px; font-weight: 600; line-height: 1.1; max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.cday.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.cday.today.on { box-shadow: inset 0 0 0 2px #f2f3f5; }
+.cday.future { opacity: .35; }
+.cweek { display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); }
+.cweek.full { color: var(--accent); font-weight: 700; }
