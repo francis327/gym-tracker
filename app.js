@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.6.2';
+const APP_VERSION = 'v0.6.3';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -393,6 +393,26 @@ function bindExerciseInputs() {
             if (j > i0 && !t.done && t.r !== '' && t.r > now) {
               t.r = now;
               const other = card.querySelector(`tr[data-set="${j}"] input[data-f="r"]`);
+              if (other) other.value = now;
+            }
+          });
+          before = now;
+          save();
+        };
+      }
+      // Al cambiar el peso (subir o bajar), las series pendientes que vienen y tenían ese mismo peso pasan al nuevo.
+      // Las que tenían otro peso (ej. una pirámide) no se tocan.
+      if (inp.dataset.f === 'w') {
+        const i0 = +inp.closest('tr').dataset.set;
+        let before = ex.sets[i0].w;
+        inp.addEventListener('focus', () => { before = ex.sets[i0].w; });
+        inp.onchange = () => {
+          const now = ex.sets[i0].w;
+          if (now === '' || before === '' || now === before) return;
+          ex.sets.forEach((t, j) => {
+            if (j > i0 && !t.done && t.w !== '' && Number(t.w) === Number(before)) {
+              t.w = now;
+              const other = card.querySelector(`tr[data-set="${j}"] input[data-f="w"]`);
               if (other) other.value = now;
             }
           });
