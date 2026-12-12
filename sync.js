@@ -106,7 +106,7 @@ const Sync = {
         } catch (e) { this.lastError = 'plan: ' + e.message; }
       }
       // 2) Bajar todo (la nube manda)
-      const rows = await this.rest('GET', 'workouts?select=*&source=eq.app&order=started_at.asc');
+      const rows = await this.rest('GET', 'workouts?select=*&source=in.(app,fitbod)&order=started_at.asc');
       // Lo que cambió en el teléfono mientras se descargaba no se pisa: sigue pendiente y manda lo local.
       const pend = new Set((state.pending || []).map(p => p.id));
       const localKeep = state.workouts.filter(w => pend.has(w.id));

@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.6.4';
+const APP_VERSION = 'v0.6.5';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -200,11 +200,19 @@ function defaultRest(name) {
   return 90;
 }
 
-const DEFAULT_EXERCISES = [
-  'Press banca', 'Press inclinado mancuernas', 'Sentadilla', 'Peso muerto', 'Peso muerto rumano',
-  'Press militar', 'Dominadas', 'Remo con barra', 'Remo con mancuerna', 'Jalón al pecho',
-  'Curl bíceps', 'Curl martillo', 'Extensión tríceps polea', 'Fondos', 'Elevaciones laterales',
-  'Prensa', 'Zancadas', 'Extensión cuádriceps', 'Curl femoral', 'Hip thrust', 'Pantorrillas', 'Plancha'
+const DEFAULT_EXERCISES = [   // biblioteca homologada (incluye los ejercicios traídos de Fitbod, en español)
+  'Abdominales en banco declinado', 'Aperturas en máquina', 'Crunch declinado', 'Crunch en polea', 'Curl con barra',
+  'Curl concentrado', 'Curl de muñeca inverso con barra', 'Curl femoral acostado', 'Curl martillo',
+  'Curl predicador en máquina', 'Dominadas', 'Dominadas con banda', 'Elevaciones laterales',
+  'Elevación de piernas colgado', 'Elevación de piernas en paralelas', 'Elevación de rodillas colgado',
+  'Extensión de cuádriceps', 'Extensión de tríceps con cuerda', 'Extensión de tríceps sobre la cabeza con cuerda',
+  'Fondos', 'Fondos en máquina', 'Giro ruso', 'Hip thrust', 'Hiperextensiones lumbares', 'Jalón al pecho',
+  'Pantorrillas de pie a una pierna', 'Pantorrillas sentado', 'Peso muerto', 'Peso muerto rumano',
+  'Peso muerto rumano con mancuernas', 'Plancha', 'Prensa de piernas', 'Press banca', 'Press de pecho en máquina',
+  'Press inclinado con barra', 'Press inclinado con mancuernas', 'Press militar con barra',
+  'Press militar con mancuernas', 'Press militar en máquina', 'Puente de glúteos en Smith', 'Remo con barra',
+  'Remo Pendlay', 'Remo sentado en máquina de cables', 'Remo sentado en rack', 'Remo unilateral con mancuerna',
+  'Sentadilla', 'Zancadas'
 ];
 function allExerciseNames() {
   const set = new Set();
@@ -658,7 +666,7 @@ function consistencyHtml() {
   const key = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const byDay = {};
   state.workouts.forEach(w => { const k = key(new Date(w.start)); (byDay[k] = byDay[k] || []).push(w); });
-  const label = w => (ROUTINE.days[w.routine] && ROUTINE.days[w.routine].name) || '';
+  const label = w => (ROUTINE.days[w.routine] && ROUTINE.days[w.routine].name) || w.name || '';   // los traídos de Fitbod no tienen rutina: usan su nombre
   let rows = '', total = 0;
   for (let wk = 0; wk < 4; wk++) {
     let cells = '', n = 0;
@@ -690,7 +698,7 @@ function renderHistory() {
     return `<div class="card hist" id="hist-${w.id}">
       <div class="hist-head" data-hist="${w.id}">
         <div style="min-width:0"><h2>${esc(w.name || 'Entrenamiento')}</h2>
-          <div class="muted">${fmtDate(w.start)}${w.end ? ' · ' + fmtDur(w.end - w.start) : ''} · ${nSets} series</div></div>
+          <div class="muted">${fmtDate(w.start)}${w.end > w.start ? ' · ' + fmtDur(w.end - w.start) : ''} · ${nSets} series</div></div>
         <span class="muted">${ic(open ? 'up' : 'down')}</span>
       </div>
       ${open ? `<div class="muted" style="margin-top:10px">${Math.round(vol).toLocaleString('es')} ${unit()} volumen</div>
