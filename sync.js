@@ -1,7 +1,8 @@
 // Sincronización con Supabase (sin dependencias, solo fetch).
 // La clave publicable es pública por diseño: la seguridad la da RLS (cada usuario solo ve sus filas).
-const SB_URL = 'https://sfwfbycfptdpqasgjtyq.supabase.co';
-const SB_KEY = 'sb_publishable_W8cP1LhVHXlP3GTYzDSrGA_Wc2d6DJ3';
+// Proyecto nuevo (13 dic 2026): el anterior quedó en una cuenta a la que ya no hay acceso.
+const SB_URL = 'https://jqfbmkwsenjcgkaciuql.supabase.co';
+const SB_KEY = 'sb_publishable_Iurzj-JK-Nl6nRO5fJACAw_97HRtcun';
 
 // Copia local de desarrollo (localhost, 127.0.0.1, ::1, *.localhost): nunca sincroniza con la cuenta real.
 // Así una copia vieja abierta para probar no puede pisar entrenamientos (incidente del 12 dic 2026).
@@ -11,7 +12,8 @@ const Sync = {
   status: 'idle', // idle | syncing | ok | offline | error
   lastError: '',
 
-  loggedIn() { return !!(state.auth && state.auth.refresh_token); },
+  // Una sesión de otro proyecto (el anterior) no vale: se pide entrar de nuevo, sin tocar los datos del teléfono.
+  loggedIn() { return !!(state.auth && state.auth.refresh_token && state.auth.url === SB_URL); },
 
   async authCall(path, body) {
     const res = await fetch(`${SB_URL}/auth/v1/${path}`, {
@@ -26,21 +28,27 @@ const Sync = {
   setSession(d) {
     state.auth = {
       access_token: d.access_token, refresh_token: d.refresh_token,
-      expires_at: Date.now() + (d.expires_in || 3600) * 1000, email: d.user?.email || state.auth?.email,
+      expires_at: Date.now() + (d.expires_in || 3600) * 1000, email: d.user?.email || state.auth?.email, url: SB_URL,
     };
     save();
   },
   async signIn(email, password) {
     if (LOCAL_COPY) throw new Error('En una copia local no se puede iniciar sesión.');
     this.setSession(await this.authCall('token?grant_type=password', { email, password }));
-    // Sube todo lo que ya estaba en el teléfono
-    state.workouts.forEach(w => this.queue('upsert', w.id));
+    this.uploadAll();
     await this.run();
   },
   async signUp(email, password) {
+    if (LOCAL_COPY) throw new Error('En una copia local no se puede crear cuenta.');
     const d = await this.authCall('signup', { email, password });
-    if (d.access_token) { this.setSession(d); await this.run(); return 'ok'; }
+    if (d.access_token) { this.setSession(d); this.uploadAll(); await this.run(); return 'ok'; }
     return 'confirm'; // requiere confirmar email
+  },
+  // Sube todo lo que ya estaba en el teléfono (y el plan), para que una cuenta nueva o vacía no lo borre al bajar.
+  uploadAll() {
+    state.workouts.forEach(w => this.queue('upsert', w.id));
+    if (state.active) this.queue('upsert', state.active.id);
+    state.programSaved = null; save();
   },
   signOut() { state.auth = null; save(); },
 
