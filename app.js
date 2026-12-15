@@ -439,7 +439,7 @@ function bindExerciseInputs() {
         s.done = !s.done;
         if (!wasDone && isDone(ex)) celebrateDone(ex); else if (!isDone(ex)) justDone.delete(ex.name);
         if (s.done) s.t = Date.now(); else delete s.t;   // hora en que se marcó la serie: sirve para medir descansos reales
-        if (s.done) startTimer(ex.rest || defaultRest(ex.name));
+        if (s.done) startTimer(ex.rest || defaultRest(ex.name), 0, ex.name);
       } else if (act === 'opts') {
         openOpts.has(ex.name) ? openOpts.delete(ex.name) : openOpts.add(ex.name);
       } else if (act === 'add-set') {
@@ -637,11 +637,29 @@ function pickExercise(cb) {
 // ---------- Timer de descanso ----------
 let timerEnd = 0, timerInt = null;
 const fmtRest = s => s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s / 60} min`;
-function startTimer(secs, end) {
+function startTimer(secs, end, label) {
   timerEnd = end || Date.now() + secs * 1000;
+  if (label) state.timerLabel = label;
   state.timerEnd = timerEnd; save();
   $('#timer').classList.remove('hidden', 'over');
   clearInterval(timerInt); timerInt = setInterval(tickTimer, 250); tickTimer();
+  askNotify(); notifyTimer();
+}
+// Aviso de fin de descanso: el service worker espera hasta timerEnd y muestra la notificación
+// si la app no está a la vista (pantalla bloqueada o en otra app). Así funciona aunque la página se congele.
+function askNotify() {
+  // Se pide al marcar la primera serie (toque del usuario, requisito de iOS). Una sola vez.
+  if (window.Notification && Notification.permission === 'default' && !state.notifyAsked) {
+    state.notifyAsked = true; save();
+    Notification.requestPermission().then(() => notifyTimer()).catch(() => {});
+  }
+}
+function notifyTimer() {
+  const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!sw) return;
+  const on = state.timerEnd && window.Notification && Notification.permission === 'granted';
+  sw.postMessage(on ? { type: 'rest', end: state.timerEnd, body: state.timerLabel ? `Siguiente serie: ${state.timerLabel}` : 'A la siguiente serie' }
+                    : { type: 'rest-cancel' });
 }
 function tickTimer() {
   const left = Math.round((timerEnd - Date.now()) / 1000);
@@ -652,9 +670,9 @@ function tickTimer() {
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   }
 }
-function stopTimer() { clearInterval(timerInt); $('#timer').classList.add('hidden'); state.timerEnd = null; save(); }
-$('#timer-plus').onclick = () => { timerEnd += 15000; state.timerEnd = timerEnd; save(); $('#timer').classList.remove('over'); tickTimer(); };
-$('#timer-minus').onclick = () => { timerEnd -= 15000; state.timerEnd = timerEnd; save(); tickTimer(); };
+function stopTimer() { clearInterval(timerInt); $('#timer').classList.add('hidden'); state.timerEnd = null; save(); notifyTimer(); }
+$('#timer-plus').onclick = () => { timerEnd += 15000; state.timerEnd = timerEnd; save(); $('#timer').classList.remove('over'); tickTimer(); notifyTimer(); };
+$('#timer-minus').onclick = () => { timerEnd -= 15000; state.timerEnd = timerEnd; save(); tickTimer(); notifyTimer(); };
 $('#timer-stop').onclick = stopTimer;
 
 // ---------- Historial ----------
@@ -773,9 +791,11 @@ function renderSettings() {
       <button class="btn block" id="import" style="margin-top:8px">Importar JSON</button>
       <input type="file" id="file" accept="application/json" class="hidden">
     </div>
+    ${notifyCard()}
     <div class="card"><button class="btn block" id="check-update">Buscar actualización</button></div>
     <div class="card muted">Versión ${APP_VERSION} · ${state.workouts.length} entrenamientos<br>Pantalla ${screen.height} · ventana ${window.innerHeight} · ${navigator.standalone ? 'app' : 'navegador'} · relleno barra ${getComputedStyle($('nav')).paddingBottom} · css ${getComputedStyle(document.documentElement).getPropertyValue('--css-v').trim() || 'viejo'}</div>`;
   bindAccount();
+  if ($('#notify-on')) $('#notify-on').onclick = () => Notification.requestPermission().then(() => { notifyTimer(); render(); });
   $('#check-update').onclick = () => checkVersion(true);
   $('#export').onclick = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -795,6 +815,16 @@ function renderSettings() {
       state.workouts.forEach(w => Sync.queue('upsert', w.id)); Sync.run(); render();
     } catch { alert('Archivo inválido'); }
   };
+}
+
+function notifyCard() {
+  const p = window.Notification ? Notification.permission : null;
+  const txt = !p ? 'Este navegador no permite notificaciones. En iPhone, agrega la app a la pantalla de inicio y ábrela desde ahí.'
+    : p === 'granted' ? 'Activadas: te avisamos cuando termina el descanso si no estás mirando la app.'
+    : p === 'denied' ? 'Bloqueadas. Actívalas en los ajustes del teléfono para esta app.'
+    : 'Recibe un aviso cuando termina el descanso aunque estés en otra app.';
+  return `<div class="card"><h2>Aviso de descanso</h2><p class="muted">${txt}</p>
+    ${p === 'default' ? '<button class="btn block" id="notify-on">Activar notificaciones</button>' : ''}</div>`;
 }
 
 // ---------- Cuenta / sincronización ----------
@@ -895,6 +925,7 @@ window.addEventListener('pageshow', () => checkVersion());
 
 // ---------- Service worker (se actualiza solo) ----------
 if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('controllerchange', notifyTimer);   // SW nuevo: se le vuelve a pasar el timer
   navigator.serviceWorker.register('sw.js').then(reg => {
     setInterval(() => reg.update(), 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
