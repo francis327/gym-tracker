@@ -616,11 +616,24 @@ setInterval(updateElapsed, 1000);
 
 function pickExercise(cb) {
   const bg = document.createElement('div');
-  bg.className = 'modal-bg';
+  bg.className = 'modal-bg search';
   bg.innerHTML = `<div class="modal"><div class="modal-top"><input id="ex-q" placeholder="Buscar o crear ejercicio…" autocomplete="off"><button class="btn small" id="ex-cancel">Cerrar</button></div><div class="suggest" id="ex-list"></div></div>`;
   document.body.appendChild(bg);
   const q = $('#ex-q', bg), list = $('#ex-list', bg);
-  const close = () => bg.remove();
+  // El buscador ocupa siempre la parte visible de la pantalla (sobre el teclado): alto fijo,
+  // campo arriba y lista con scroll, así no se achica al filtrar ni queda escondido bajo el teclado.
+  const vv = window.visualViewport;
+  const fit = () => {
+    if (!vv) return;
+    bg.style.top = vv.offsetTop + 'px';
+    bg.style.height = vv.height + 'px';
+  };
+  fit();
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+  const close = () => {
+    if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); }
+    bg.remove();
+  };
   bg.onclick = e => { if (e.target === bg) close(); };
   $('#ex-cancel', bg).onclick = close;
   const draw = () => {
