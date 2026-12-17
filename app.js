@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.7.1';
+const APP_VERSION = 'v0.7.2';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -649,7 +649,7 @@ function pickExercise(cb) {
 
 // ---------- Timer de descanso ----------
 let timerEnd = 0, timerInt = null;
-const fmtRest = s => s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s / 60} min`;
+const fmtRest = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;   // siempre m:ss (1:00, 1:30, 2:00)
 function startTimer(secs, end, label) {
   timerEnd = end || Date.now() + secs * 1000;
   if (label) state.timerLabel = label;
