@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.7.2';
+const APP_VERSION = 'v0.7.3';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -220,6 +220,41 @@ function allExerciseNames() {
   DEFAULT_EXERCISES.forEach(n => set.add(n));
   return [...set];
 }
+// Última vez que se hizo un ejercicio (series hechas + fecha), para comparar en la vista previa.
+function lastLog(name) {
+  for (let i = state.workouts.length - 1; i >= 0; i--) {
+    const ex = state.workouts[i].exercises.find(e => e.name.toLowerCase() === name.toLowerCase());
+    if (ex && ex.sets.some(s => s.done)) return { sets: ex.sets.filter(s => s.done), start: state.workouts[i].start };
+  }
+  return null;
+}
+// Series en forma compacta: "25 kg × 8 · 8 · 8" si el peso no cambia; si cambia, "25 × 8 · 27,5 × 6".
+function fmtSetsShort(sets) {
+  const num = x => String(x).replace('.', ',');
+  const ws = sets.map(s => Number(s.w) || 0);
+  if (ws.every(w => w === ws[0])) return `${ws[0] ? num(ws[0]) + ' kg × ' : ''}${sets.map(s => s.r).join(' · ')}`;
+  return sets.map(s => `${num(Number(s.w) || 0)} × ${s.r}`).join(' · ') + ' kg';
+}
+// Cambio de hoy contra la última vez: primero el peso máximo; si es igual, las reps totales.
+function deltaChip(today, prev) {
+  if (!prev) return '<span class="delta new">primera vez</span>';
+  const num = x => String(Math.abs(x)).replace('.', ',');
+  const maxW = a => Math.max(...a.map(s => Number(s.w) || 0)), reps = a => a.reduce((t, s) => t + (Number(s.r) || 0), 0);
+  const dw = maxW(today) - maxW(prev), dr = reps(today) - reps(prev);
+  if (dw) return `<span class="delta ${dw > 0 ? 'up' : 'down'}">${dw > 0 ? '+' : '−'}${num(dw)} kg</span>`;
+  if (dr) return `<span class="delta ${dr > 0 ? 'up' : 'down'}">${dr > 0 ? '+' : '−'}${Math.abs(dr)} rep${Math.abs(dr) > 1 ? 's' : ''}</span>`;
+  return '<span class="delta same">igual</span>';
+}
+function previewCompare(ex) {
+  const prev = lastLog(ex.name), side = ex.sets.some(s => s.w) && weightNote(ex.name) ? ` <small>(${weightNote(ex.name)})</small>` : '';
+  return `<div class="cmp">
+    <span class="cmp-l">Hoy</span><span class="cmp-v"><b>${fmtSetsShort(ex.sets)}</b>${side} ${deltaChip(ex.sets, prev && prev.sets)}</span>
+    ${prev ? `<span class="cmp-l">Antes</span><span class="cmp-v muted">${fmtSetsShort(prev.sets)} · ${fmtDate(prev.start)}</span>` : ''}
+    ${/kg/.test(ex.target) ? '' : `<span class="cmp-l">Meta</span><span class="cmp-v muted">${esc(ex.target)}</span>`}
+  </div>`;
+}
+// Notas de la vista previa sin la aproximación (esa se ve al entrenar).
+const previewNote = ex => (ex.info || '').replace(/(^| · )Aproximación:.*$/, '');
 function lastPerformance(name) {
   for (let i = state.workouts.length - 1; i >= 0; i--) {
     const ex = state.workouts[i].exercises.find(e => e.name.toLowerCase() === name.toLowerCase());
@@ -563,9 +598,8 @@ function renderStart(v) {
     <div class="card">
       ${exs.map(ex => `<div class="list-item pic-row">${picto(ex.name)}<div class="pic-body">
         <div class="row between"><b>${ex.main ? ic('star') + ' ' : ''}${esc(ex.name)}</b><span class="muted">${ic('timer')} ${fmtRest(ex.rest)}</span></div>
-        <div class="target">${esc(ex.target)}</div>
-        <div class="muted">${ex.sets.map(s => `${s.w ? s.w + ' kg × ' : ''}${s.r}`).join(' · ')}${ex.sets.some(s => s.w) && weightNote(ex.name) ? ` (kg ${weightNote(ex.name)})` : ''}</div>
-        ${ex.info ? `<div class="muted">${esc(ex.info)}</div>` : ''}
+        ${previewCompare(ex)}
+        ${previewNote(ex) ? `<div class="muted small">${esc(previewNote(ex))}</div>` : ''}
         ${ex.alts ? `<div class="muted">${ic('swap')} Alternativa: ${esc(nextAlt(ex))}</div>` : ''}
       </div></div>`).join('')}
     </div>
