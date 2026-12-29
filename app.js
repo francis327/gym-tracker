@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.7.3';
+const APP_VERSION = 'v0.7.4';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -403,6 +403,27 @@ function exerciseCard(ex, i) {
       </div>
     </div>` : ''}</div>`;
 }
+// iOS ofrece "Deshacer escritura" al agitar el teléfono (o tirarlo al suelo) si hay algo escrito que deshacer, y una web
+// no puede desactivarlo. Por eso en peso y reps la edición la hace la app: así no entra al historial de deshacer.
+function noNativeUndo(inp) {
+  let edited = false;
+  inp.addEventListener('beforeinput', e => {
+    if (e.isComposing || !e.cancelable) return;
+    let from = inp.selectionStart, to = inp.selectionEnd, text = '';
+    if (e.inputType === 'insertText' && e.data != null) text = e.data;
+    else if (e.inputType === 'deleteContentBackward') { if (from === to) from = Math.max(0, from - 1); }
+    else if (e.inputType === 'deleteWordBackward' || e.inputType === 'deleteSoftLineBackward') { if (from === to) from = 0; }
+    else return;   // pegar, cortar, etc. siguen siendo nativos
+    e.preventDefault();
+    if (from === to && !text) return;
+    inp.setRangeText(text, from, to, 'end');
+    edited = true;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  // El navegador no emite "change" para ediciones hechas por código: se emite aquí al salir del campo.
+  inp.addEventListener('change', () => { edited = false; });
+  inp.addEventListener('blur', () => { if (edited) inp.dispatchEvent(new Event('change', { bubbles: true })); });
+}
 function bindExerciseInputs() {
   const w = state.active;
   document.querySelectorAll('[data-ex]').forEach(card => {
@@ -416,6 +437,7 @@ function bindExerciseInputs() {
       saveBtn.onclick = () => { ex.comment = note.value.trim(); note.value = ex.comment; save(); mark(true); note.blur(); };
     }
     card.querySelectorAll('tr input').forEach(inp => {
+      noNativeUndo(inp);
       // Al tocar, se selecciona el número completo: lo que escribas lo reemplaza en vez de sumarse.
       inp.onfocus = () => setTimeout(() => { try { inp.setSelectionRange(0, inp.value.length); } catch { inp.select(); } }, 0);
       inp.oninput = () => {
