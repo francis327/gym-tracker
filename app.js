@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.7.4';
+const APP_VERSION = 'v0.7.5';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -560,6 +560,7 @@ function renderDone(v, w) {
   const main = w.exercises[0];
   const next = ROUTINE.days[nextRoutineDay()];
   const left = goal - n;
+  const isToday = dayKey(w.start) === dayKey(Date.now());   // el de hoy queda fijo: no hay botón para pasar al siguiente
   const streak = weekStreak(goal);
   const msg = `${ic('flame')} Racha: ${streak} ${streak === 1 ? 'semana' : 'semanas'} con ${goal} de ${goal}`;
   v.innerHTML = `
@@ -577,15 +578,27 @@ function renderDone(v, w) {
         <div><b data-count="${sets}">${sets}</b><span>series</span></div>
       </div>
       ${main ? `<p class="muted">${esc(main.name)}: ${esc(setsSummary(main.sets))}</p>` : ''}
-      ${next ? `<p class="muted">Próxima sesión: ${esc(next.name)}</p>` : ''}
-      <button class="btn primary block" id="done-ok">Listo</button>
+      ${next ? `<p class="muted">Próxima sesión: ${esc(next.name)}${isToday ? ', desde mañana' : ''}</p>` : ''}
+      ${isToday ? '' : '<button class="btn primary block" id="done-ok">Listo</button>'}
     </div>`;
-  $('#done-ok').onclick = () => { justFinished = null; render(); };
+  if (!isToday) $('#done-ok').onclick = () => { justFinished = null; render(); };
   if (anim && !matchMedia('(prefers-reduced-motion: reduce)').matches) v.querySelectorAll('[data-count]').forEach(countUp);
 }
+// Un entrenamiento por día: el de hoy (según la hora en que empezó) deja la pantalla en "listo" hasta mañana.
+const dayKey = t => new Date(t).toDateString();
+const todayWorkout = () => state.workouts.filter(x => dayKey(x.start) === dayKey(Date.now())).pop();
+// Si la app queda abierta y cambia el día, se redibuja para ofrecer la próxima sesión.
+let shownDay = dayKey(Date.now());
+function checkNewDay() {
+  if (document.hidden || dayKey(Date.now()) === shownDay) return;
+  shownDay = dayKey(Date.now());
+  if (tab === 'workout' && !state.active) { justFinished = null; render(); }
+}
+setInterval(checkNewDay, 60000);
+document.addEventListener('visibilitychange', checkNewDay);
 function renderStart(v) {
   const last = state.workouts[state.workouts.length - 1];
-  const fin = justFinished && state.workouts.find(x => x.id === justFinished);
+  const fin = todayWorkout() || (justFinished && state.workouts.find(x => x.id === justFinished));
   if (fin) return renderDone(v, fin);
   if (startStage === 'pick') {
     const next = nextRoutineDay();
