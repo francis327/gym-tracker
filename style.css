@@ -219,3 +219,19 @@ nav button span .ic { width: 24px; height: 24px; display: block; margin: 0 auto 
 .delta.up { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 .delta.down { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
 .muted.small { font-size: 13px; margin-top: 2px; }
+
+/* Evolución de un ejercicio: panel con gráfico de volumen y listado exacto */
+.modal-bg.evo .modal { overscroll-behavior: contain; padding-top: 0; }
+.modal-bg.evo .modal-top { padding-top: 16px; }
+.modal-bg.evo h2 { margin: 0; color: var(--accent); }
+.evo-chart { background: var(--card2); border-radius: 10px; padding: 10px 12px; margin: 10px 0 4px; }
+.evo-read { font-size: 13px; font-weight: 700; }
+.evo-bars { display: flex; justify-content: center; height: 96px; margin: 8px 0 4px; border-bottom: 1px solid #3a4150; }
+.evo-bars button { flex: 1; max-width: 40px; height: 100%; padding: 0 1px; border: 0; background: none; display: flex; align-items: flex-end; justify-content: center; }
+.evo-bars span { width: 100%; max-width: 22px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--accent-dark); }
+.evo-bars .on span { background: var(--accent); }
+.evo-item { padding: 12px 0; border-bottom: 1px solid #262a33; }
+.evo-item:last-child { border-bottom: 0; }
+.evo-sets { font-size: 17px; font-weight: 700; margin: 3px 0; }
+.evo-open #timer { z-index: 31; bottom: calc(12px + env(safe-area-inset-bottom)); }
+.evo-open .modal-bg.evo .modal { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }

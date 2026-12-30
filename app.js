@@ -1,4 +1,4 @@
-const APP_VERSION = 'v0.7.5';
+const APP_VERSION = 'v0.8.0';
 // Íconos propios de línea (sin emojis). ic('nombre') devuelve un SVG que hereda el color y el tamaño del texto.
 const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -13,6 +13,7 @@ const ICONS = {
   star: '<path fill="currentColor" d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.8z"/>',
   flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .2 1.5 1 2.3 1.8 2.5C10.5 9 10.8 5.5 12 3z"/>',
   trophy: '<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 14v4M8.5 20h7"/>',
+  bars: '<path d="M5 20v-6M12 20V9M19 20V4"/>',
   done: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -390,6 +391,7 @@ function exerciseCard(ex, i) {
     ${lastComment(ex.name) ? `<div class="muted" style="margin-top:8px">${ic('comment')} Última vez: ${esc(lastComment(ex.name))}</div>` : ''}
     ${ex.comment && !openOpts.has(ex.name) ? `<div class="muted" style="margin-top:8px">${ic('comment')} ${esc(ex.comment)}</div>` : ''}
     <button class="btn small opts" data-act="opts">${openOpts.has(ex.name) ? 'Cerrar opciones' : ic('more') + ' Opciones'}</button>
+    <button class="btn small opts" data-act="evolution" style="margin-left:8px">${ic('bars')} Historial</button>
     ${allDone ? `<button class="btn small opts" data-act="collapse" style="margin-left:8px">${ic('up')} Minimizar</button>` : ''}
     ${openOpts.has(ex.name) ? `<div class="opts-panel">
       <div class="row" style="margin-top:8px">
@@ -488,6 +490,7 @@ function bindExerciseInputs() {
     });
     card.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => {
       const act = btn.dataset.act;
+      if (act === 'evolution') { showEvolution(ex); return; }
       if (act === 'collapse') { expandedDone.delete(ex.name); render(); return; }
       if (act === 'done') {
         expandedDone.delete(ex.name);
@@ -714,6 +717,68 @@ function pickExercise(cb) {
     list.querySelectorAll('button').forEach(b => b.onclick = () => { close(); cb(b.dataset.n); });
   };
   q.oninput = draw; draw(); q.focus();
+}
+
+// ---------- Evolución de un ejercicio (panel desde la caja del ejercicio) ----------
+// Listado exacto de todas las sesiones (series, reps y kilos), con un gráfico de volumen de las últimas 12.
+function exerciseSessions(name) {
+  const key = name.toLowerCase();
+  return state.workouts.map(w => {
+    const exs = w.exercises.filter(e => e.name.toLowerCase() === key);
+    return { t: w.start, sets: exs.flatMap(e => e.sets.filter(s => s.done)), comment: exs.map(e => e.comment).filter(Boolean).join(' · ') };
+  }).filter(x => x.sets.length).sort((a, b) => a.t - b.t);
+}
+const sumReps = sets => sets.reduce((a, s) => a + (Number(s.r) || 0), 0);
+const sumVol = sets => sets.reduce((a, s) => a + (Number(s.w) || 0) * (Number(s.r) || 0), 0);
+const plural = (n, one, many) => `${n.toLocaleString('es')} ${n === 1 ? one : many}`;
+function fmtDay(t) {
+  const y = new Date(t).getFullYear();
+  return fmtDate(t) + (y === new Date().getFullYear() ? '' : ' ' + y);
+}
+function sessionTotals(sets) {
+  const vol = Math.round(sumVol(sets));
+  return `${plural(sets.length, 'serie', 'series')} · ${plural(sumReps(sets), 'rep', 'reps')}${vol ? ` · ${vol.toLocaleString('es')} kg de volumen` : ''}`;
+}
+function showEvolution(ex) {
+  const all = exerciseSessions(ex.name), recent = all.slice(-12);
+  // Si hay sesiones sin peso (dominadas, fondos), los kilos no sirven para comparar: el gráfico usa reps totales.
+  const byReps = recent.some(x => !sumVol(x.sets));
+  const val = x => byReps ? sumReps(x.sets) : Math.round(sumVol(x.sets));
+  const max = Math.max(1, ...recent.map(val));
+  const now = ex.sets.filter(s => s.done), last = all[all.length - 1];
+  // prev: null = primera vez; undefined = sin comparación (la sesión en curso está a medias y engañaría).
+  const item = (label, sets, prev, comment) => `<div class="evo-item">
+      <div class="row between"><span class="muted">${label}</span>${prev === undefined ? '' : deltaChip(sets, prev)}</div>
+      <div class="evo-sets">${fmtSetsShort(sets)}</div>
+      <div class="muted">${sessionTotals(sets)}</div>
+      ${comment ? `<div class="muted">${ic('comment')} ${esc(comment)}</div>` : ''}</div>`;
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg evo';
+  bg.innerHTML = `<div class="modal" role="dialog" aria-label="Historial de ${esc(ex.name)}">
+    <div class="modal-top"><h2 style="flex:1;min-width:0">${esc(ex.name)}</h2><button class="btn small" data-close>Cerrar</button></div>
+    ${weightNote(ex.name) ? `<div class="muted">Peso y volumen ${weightNote(ex.name)}</div>` : ''}
+    ${recent.length > 1 ? `<div class="evo-chart">
+      <div class="row between"><span class="muted">${byReps ? 'Reps totales' : 'Volumen (kg × reps)'}</span><span class="evo-read" data-read></span></div>
+      <div class="evo-bars">${recent.map((x, i) => `<button data-bar="${i}" aria-label="${fmtDay(x.t)}: ${val(x)} ${byReps ? 'reps' : 'kg'}"><span style="height:${val(x) / max * 100}%"></span></button>`).join('')}</div>
+      <div class="row between muted"><span>${fmtDay(recent[0].t)}</span><span>${fmtDay(last.t)}</span></div>
+    </div>` : ''}
+    ${now.length ? item('Hoy, en curso', now, undefined, '') : ''}
+    ${all.map((x, i) => item(fmtDay(x.t), x.sets, i ? all[i - 1].sets : null, x.comment)).reverse().join('')}
+    ${all.length || now.length ? '' : '<p class="muted">Todavía no hay sesiones anteriores de este ejercicio.</p>'}
+  </div>`;
+  document.body.appendChild(bg);
+  document.body.classList.add('evo-open');   // el timer de descanso queda visible sobre el panel
+  const close = () => { bg.remove(); document.body.classList.remove('evo-open'); };
+  bg.onclick = e => { if (e.target === bg) close(); };
+  $('[data-close]', bg).onclick = close;
+  // Tocar una barra muestra su fecha y valor exacto.
+  const bars = [...bg.querySelectorAll('[data-bar]')];
+  const pick = i => {
+    bars.forEach((b, j) => b.classList.toggle('on', j === i));
+    $('[data-read]', bg).textContent = `${fmtDay(recent[i].t)}: ${val(recent[i]).toLocaleString('es')} ${byReps ? 'reps' : 'kg'}`;
+  };
+  bars.forEach((b, i) => { b.onclick = b.onmouseenter = () => pick(i); });
+  if (bars.length) pick(bars.length - 1);
 }
 
 // ---------- Timer de descanso ----------
